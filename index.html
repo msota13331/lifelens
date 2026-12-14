@@ -133,6 +133,7 @@ label.f{display:block;font-size:13px;color:var(--sub);margin:14px 0 6px}
 .chips.g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .chips.g .chip{justify-content:center;padding:0 6px}
 .chips.x{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:0 18px 2px;scrollbar-width:none}.chips.x::-webkit-scrollbar{display:none}
+details.more .chips.x{margin:0 -4px;padding:2px 28px 4px 4px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .chips.x .chip{flex:none;white-space:nowrap}
 .chips.d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.chips.d .chip{padding:0;justify-content:center;font-size:15px;font-weight:600;position:relative;cursor:pointer}.chips.d input{position:absolute;opacity:0;width:1px;height:1px}.chips.d .chip:has(input:checked){background:var(--acc);border-color:var(--acc);color:var(--ai)}.chips.d .chip:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
 .hint{font-size:12px;color:var(--sub);margin:6px 0 0}
@@ -1018,7 +1019,7 @@ const remKey=r=>!r?'none':r.at?'at':String(r.m);
 const remTxt=r=>!r?'':r.at?`${r.d===-1?'前日':'当日'} ${r.at}`:r.m===0?'開始時刻':r.m>=1440?'1日前':r.m>=60?(r.m/60)+'時間前':r.m+'分前';
 function remUI(r){const k=remKey(r);return `<label class="f">通知</label><div class="chips x" role="radiogroup">${REMS.map(([v,n])=>`<button type="button" class="chip ${k===v?'on':''}" data-chip="rem" data-v="${v}">${n}</button>`).join('')}</div><input type="hidden" name="rem" value="${k}">
   <div data-remat style="display:${k==='at'?'flex':'none'};gap:8px;margin-top:8px"><select class="in" name="remd" style="flex:1"><option value="0">当日</option><option value="-1" ${r&&r.d===-1?'selected':''}>前日</option></select><input class="in" type="time" name="remt" value="${r&&r.at||'08:00'}" style="flex:1"></div>
-  <p class="hint">今はアプリを開いている間だけお知らせします。スマホアプリ版にすると、閉じていても届くようにできます。</p>`}
+  <p class="hint">アプリを開いている間にお知らせします。閉じている間に過ぎた分は、次に開いたときにまとめて出します。</p>`}
 const parseRem=v=>!v.rem||v.rem==='none'?null:v.rem==='at'?{at:v.remt||'08:00',d:Number(v.remd)||0}:{m:Number(v.rem)};
 /* 通知の時刻（絶対分）。期間の予定は開始日を基準にする */
 const remAt=(p,start)=>p.rem?(p.rem.at?(dn(p.date||fromDn(Math.floor(start/1440)))+(p.rem.d||0))*1440+toMin(p.rem.at):start-p.rem.m):null;
