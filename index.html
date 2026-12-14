@@ -53,7 +53,7 @@ h2{margin:0;font-size:18px;font-weight:700}
 .btn{white-space:nowrap}form.row .btn{flex:none}
 .seg{display:flex;background:var(--p2);border-radius:12px;padding:3px;margin-bottom:12px}
 .seg button{flex:1;min-height:38px;border-radius:9px;font-size:14px;font-weight:600;color:var(--sub)}
-.fold summary{display:flex;justify-content:space-between;align-items:center;min-height:32px;cursor:pointer;list-style:none}.fold summary::-webkit-details-marker{display:none}.fold summary h2{margin:0}.fold[open] summary span{font-size:0}.fold[open] summary span::after{content:'閉じる ▴';font-size:13px}.fold[open] summary{margin-bottom:10px}.crow{padding:8px 0;border-top:1px solid var(--ln)}.crow small{display:block;font-size:12px;margin-top:2px;padding-left:16px}.band{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:0 0 10px}.band i{display:block;min-width:2px}.arc{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--ln);color:var(--ink)}.arc:first-of-type{border-top:0}.arc small{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}.arc span{font-size:14px;line-height:1.5}.dig{position:relative}.dig .x{position:absolute;top:10px;right:10px}.seg2{display:inline-flex;gap:4px;margin:0 0 12px;padding:3px;border:1px solid var(--ln);border-radius:999px}.seg2 button{min-height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub)}.seg2 button.on{background:var(--ink);color:var(--pn)}.seg button.on{background:var(--pn);color:var(--ink);box-shadow:var(--sh)}
+.fold summary{display:flex;justify-content:space-between;align-items:center;min-height:32px;cursor:pointer;list-style:none}.fold summary::-webkit-details-marker{display:none}.fold summary h2{margin:0}.fold[open] summary span{font-size:0}.fold[open] summary span::after{content:'閉じる ▴';font-size:13px}.fold[open] summary{margin-bottom:10px}.subh{font-size:13px;font-weight:700;margin:12px 0 2px;color:var(--sub)}.crow{padding:8px 0;border-top:1px solid var(--ln)}.crow small{display:block;font-size:12px;margin-top:2px;padding-left:16px}.band{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:0 0 10px}.band i{display:block;min-width:2px}.arc{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--ln);color:var(--ink)}.arc:first-of-type{border-top:0}.arc small{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}.arc span{font-size:14px;line-height:1.5}.dig{position:relative}.dig .x{position:absolute;top:10px;right:10px}.seg2{display:inline-flex;gap:4px;margin:0 0 12px;padding:3px;border:1px solid var(--ln);border-radius:999px}.seg2 button{min-height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub)}.seg2 button.on{background:var(--ink);color:var(--pn)}.seg button.on{background:var(--pn);color:var(--ink);box-shadow:var(--sh)}
 .dot{width:10px;height:10px;border-radius:5px;flex:none}
 .li{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--ln);padding:6px 0}
 .li:first-of-type{border-top:0}
@@ -205,7 +205,7 @@ const INC=[['salary','給与'],['side','副収入'],['other2','その他']];
 const MCOL={food:'#d99a3d',daily:'#7d8a91',hobby:'#a86bd9',social:'#8f9a2e',trans:'#2b9bb8',home:'#5b74d6',comm:'#4f8fa8',sub:'#c46a9a',ins:'#6f7fa8',other:'#9a8f86'};
 const DEF_EX=['ベンチプレス','ショルダープレス','ラットプルダウン'];
 
-let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'week'},sel=today(),calM=today().slice(0,7),wRange=30,loaded=false,saveErr=false,showRt=false,txLim=10,woLim=3,wLim=7,restEnd=0,fx=null,mRange=6,bRange=90,bOff=0,burnOpen=false,catOff=0,mShift=0,revM=null,revP='week',dnAwake=false,arcLim=6,catVar=true,calOpen=false,qtx=[],drag=null,swipe=null;
+let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'week'},sel=today(),calM=today().slice(0,7),wRange=30,loaded=false,saveErr=false,showRt=false,txLim=10,woLim=3,wLim=7,restEnd=0,fx=null,mRange=6,bRange=90,bOff=0,burnOpen=false,catOff=0,mShift=0,revM=null,revP='week',dnAwake=false,arcLim=6,catVar=true,calOpen=false,qtx=[],qDue=null,qDue2='none',qDate='',drag=null,swipe=null;
 
 /* ---------- data access ---------- */
 let _kc=null,_km=null,_ks=-1,_ver=0;const _wsc=new Map();const all=k=>{if(_km!==items||_ks!==items.size){_km=items;_ks=items.size;_kc=null}if(!_kc){_kc={};for(const x of items.values())(_kc[x.kind]||(_kc[x.kind]=[])).push(x)}return(_kc[k]||[]).slice()};
@@ -481,7 +481,8 @@ function vToday(){
   {const pd=pendDays(T);if(pd.length===1&&pd[0].d===addD(T,-1))h+=`<button class="banner" style="width:100%;text-align:left" data-a="goDay" data-d="${pd[0].d}"><p>昨日の予定が <b>${pd[0].n}件</b> 未確認です。確認する ›</p></button>`;else if(pd.length)h+=`<button class="banner" style="width:100%;text-align:left" data-a="pendSheet"><p>この${pd.length}日で、未確認の予定が <b>${pd.reduce((a,x)=>a+x.n,0)}件</b> あります。まとめて確認する ›</p></button>`}
   blocks.flow=timeline(T);
   const tasks=all('task'),open=tasks.filter(t=>!t.done&&t.due&&t.due<=T).sort((a,b)=>a.due<b.due?-1:1),doneT=tasks.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T);
-  blocks.todo=`<div class="card"><div class="hd"><h2>ToDo</h2><span>残り ${open.length}件</span></div>${open.concat(doneT).map(taskRow).join('')||'<p class="empty">今日のToDoはありません</p>'}<form data-f="quickTask" class="row" style="margin-top:8px"><input class="in" name="t" placeholder="今日やることを追加" aria-label="今日のToDoを追加"><button class="btn" style="flex:none;border-radius:12px;padding:0 18px">追加</button></form></div>`;
+  {const tmD=addD(T,1),tmL=tasks.filter(t=>!t.done&&t.due===tmD),later=tasks.filter(t=>!t.done&&(!t.due||t.due>tmD)).length,qd=qDue??(hr>=18?'1':'0');
+  blocks.todo=`<div class="card"><div class="hd"><h2>ToDo</h2><span>今日の残り ${open.length}件</span></div>${open.concat(doneT).map(taskRow).join('')||'<p class="empty">今日のToDoはありません</p>'}${tmL.length?`<h3 class="subh">明日 <span class="mute num">${tmL.length}件</span></h3>${tmL.map(taskRow).join('')}`:''}${qForm('quickTask',qd)}${later?`<div style="text-align:right;margin-top:6px"><button class="link" data-a="goTodo">すべてのToDo（ほか${later}件）›</button></div>`:''}</div>`}
   const mo=T.slice(0,7),txs=all('tx').filter(x=>x.date.startsWith(mo)),inc=txs.filter(x=>x.type==='in').reduce((s,x)=>s+x.amt,0),out=txs.filter(x=>x.type==='out').reduce((s,x)=>s+x.amt,0);
   const gym=all('wo').filter(w=>w.date.startsWith(mo)).length,a7=avgKg(T);
   blocks.month=`<div class="card"><div class="hd"><h2>${Number(mo.slice(5))}月のようす</h2><button class="link" data-a="goWeek">ふりかえり ›</button></div><div class="grid3">${(()=>{const bud=S().budget,vo=txs.filter(x=>x.type==='out'&&!isFixed(x)).reduce((a,x)=>a+x.amt,0);return bud?`<button style="text-align:left" data-a="goMoney"><small>使える残り</small><b class="num" style="color:${vo>bud?'var(--warn)':'inherit'}">${vo>bud?'−':''}${yen(Math.abs(bud-vo))}</b></button>`:`<button style="text-align:left" data-a="goMoney"><small>収支</small><b class="num">${(inc-out>=0?'+':'−')+yen(Math.abs(inc-out))}</b></button>`})()}<button style="text-align:left" data-tab="body"><small>ジム</small><b class="num">${gym}回</b></button><button style="text-align:left" data-tab="body"><small>体重 7日平均</small><b class="num">${a7?a7.toFixed(1)+'kg':'—'}</b></button></div></div>`;
@@ -489,9 +490,13 @@ function vToday(){
   return h;
 }
 function pendRow(p){return `<div class="li stack"><div class="row">${cdot(p.cat)}<span class="t"><b>${esc(p.title)}</b><i class="num">${p.a<dn(absDate(p.b))*1440?'前日 ':''}${hm(p.a)}–${hm(p.b)}</i></span></div><div class="rowbtns"><button class="btn sm pri" data-a="confirm" data-id="${esc(p.id)}">予定どおり</button><button class="btn sm" data-a="fix" data-id="${esc(p.id)}">直す</button><button class="btn sm ghost" data-a="skip" data-id="${esc(p.id)}">しなかった</button></div></div>`}
+/* すぐ追加するToDoの入力欄：今日・明日・日付なし・日付を選ぶ */
+function qForm(k,qd){const opts=k==='quickTask'?[['0','今日'],['1','明日'],['pick','日付を選ぶ']]:[['none','日付なし'],['0','今日'],['1','明日'],['pick','日付を選ぶ']];
+  const ph=qd==='0'?'今日やることを追加':qd==='1'?'明日やることを追加':qd==='none'?'ToDoを追加（日付なし）':'ToDoを追加';
+  return `<form data-f="${k}" style="margin-top:8px"><div class="row"><input class="in" name="t" placeholder="${ph}" aria-label="${ph}"><button class="btn" style="flex:none;border-radius:12px;padding:0 18px">追加</button></div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${opts.map(([v,n])=>`<button type="button" class="chip ${qd===v?'on':''}" style="min-height:32px;font-size:13px" data-a="qdue" data-k="${k}" data-v="${v}">${n}</button>`).join('')}${qd==='pick'?`<input class="in" type="date" name="d" value="${qDate||addD(today(),2)}" style="flex:1;min-width:140px;min-height:36px" aria-label="期限の日付">`:''}</div></form>`}
 function taskRow(t){
   const T=today(),late=!t.done&&t.due&&t.due<T;
-  const meta=t.done?'完了':t.due?(t.due===T?'今日':t.due<T?'期限切れ · '+jd(t.due):jd(t.due)):'日付なし';
+  const meta=t.done?'完了':t.due?(t.due===T?'今日':t.due===addD(T,1)?'明日':t.due<T?'期限切れ · '+jd(t.due):jd(t.due)):'日付なし';
   return `<div class="li ${t.done?'done':''}"><button class="chk ${t.done?'on':''}" data-a="toggleTask" data-id="${esc(t.id)}" aria-label="${t.done?'未完了に戻す':'完了にする'}"><span>${t.done?'✓':''}</span></button><button class="t" style="text-align:left" data-a="taskForm" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><i class="${late?'late':''}">${meta}${t.planId?' · 予定とリンク':''}</i></button></div>`;
 }
 
@@ -501,7 +506,7 @@ function vPlan(){
   if(sub.plan==='todo'){
     const T=today(),ts=all('task'),g=[['期限切れ',ts.filter(t=>!t.done&&t.due&&t.due<T)],['今日',ts.filter(t=>!t.done&&t.due===T)],['これから',ts.filter(t=>!t.done&&t.due>T)],['日付なし',ts.filter(t=>!t.done&&!t.due)]];
     const dn7=ts.filter(t=>t.done&&t.doneAt>Date.now()-7*864e5);
-    h+=`<form data-f="quickTask2" class="card row"><input class="in" name="t" placeholder="ToDoを追加（日付なし）" aria-label="ToDoを追加"><button class="btn" style="flex:none;border-radius:12px;padding:0 18px">追加</button></form>`;
+    h+=`<div class="card">${qForm('quickTask2',qDue2)}</div>`;
     for(const[name,list]of g){if(!list.length)continue;list.sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1);h+=`<div class="card"><div class="hd"><h2 class="${name==='期限切れ'?'late':''}">${name}</h2><span>${list.length}件</span></div>${list.map(taskRow).join('')}</div>`}
     if(dn7.length)h+=`<details class="card"><summary style="min-height:32px;cursor:pointer;font-weight:700">完了（7日以内）${dn7.length}件</summary>${dn7.map(taskRow).join('')}</details>`;
     if(!ts.length)h+='<p class="empty">ToDoはまだありません</p>';
@@ -1240,6 +1245,8 @@ const act={
   notifAsk:async()=>{const el=$('#remind');if(el)el.classList.remove('on');try{const r=await Notification.requestPermission();toast(r==='granted'?'通知を許可しました':'通知は許可されませんでした')}catch(e){}if($('#pane [data-a=notifAsk]')||$('#pane'))try{if(sh.classList.contains('open')&&$('#pane h2')&&$('#pane h2').textContent==='設定')settings()}catch(e){}},
   instGo:async()=>{if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;render()},
   instHide:()=>{instHide=true;try{localStorage.setItem('ll-inst-hide','1')}catch(e){}render()},
+  qdue:d=>{if(d.k==='quickTask')qDue=d.v;else qDue2=d.v;render();const i=document.querySelector(`form[data-f="${d.k}"] [name=t]`);if(i)i.focus()},
+  goTodo:()=>{tab='plan';sub.plan='todo';location.hash='plan';render();window.scrollTo(0,0)},
   goWk:d=>{tab='review';sub.review='week';sel=d.d;location.hash='review';render();window.scrollTo(0,0)},
   goMo:d=>{tab='review';sub.review='month';revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
   digDone:d=>{const prev=items.get('settings');put({...(prev||{}),id:'settings',kind:'settings',digSeen:d.d});toast('「ふりかえり」の「これまでのまとめ」にあります')},
@@ -1364,7 +1371,9 @@ const endDrag=e=>{drag=null;if(swipe&&swipe.el==='exchart'&&swipe.on)exSwiped=Da
 document.addEventListener('change',e=>{const i=e.target;if(i.type==='file'&&i.name==='file'&&i.files[0]){const fr=new FileReader();fr.onload=()=>{i.form.elements.j.value=String(fr.result)};fr.readAsText(i.files[0])}});
 document.addEventListener('submit',e=>{
   const f=e.target;e.preventDefault();const k=f.dataset.f;
-  if(k==='quickTask'||k==='quickTask2'){const v=f.elements.t.value.trim();if(!v)return;f.elements.t.value='';put({id:uid(),kind:'task',title:v,due:k==='quickTask'?today():null,done:false});return}
+  if(k==='quickTask'||k==='quickTask2'){const v=f.elements.t.value.trim();if(!v)return;const T=today(),qd=k==='quickTask'?(qDue??(new Date().getHours()>=18?'1':'0')):qDue2;
+    const due=qd==='0'?T:qd==='1'?addD(T,1):qd==='pick'?(f.elements.d&&f.elements.d.value)||null:null;if(qd==='pick')qDate=due||'';
+    f.elements.t.value='';put({id:uid(),kind:'task',title:v,due,done:false});if(due&&due!==T)toast(due===addD(T,1)?'明日のToDoに追加しました':jd(due)+'のToDoに追加しました');return}
   if(k==='sesAddEx'){const v=f.elements.n.value.trim();if(!v)return;const s=structuredClone(items.get('session'));const ps=lastSets(v);s.ex.push({n:v,sets:(ps.length?ps:[{kg:20,r:10},{kg:20,r:10},{kg:20,r:10}]).map(x=>({kg:x.kg,r:x.r,ok:false}))});f.elements.n.value='';put(s,true);return}
   if(!onSubmit)return;
   const force=e.submitter&&e.submitter.dataset.force==='1';
