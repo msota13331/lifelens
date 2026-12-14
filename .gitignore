@@ -1,0 +1,3 @@
+tests/out/
+tests/perf/data.json
+__pycache__/
