@@ -402,9 +402,19 @@ const IC={
   stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>'
 };
 const cdot=c=>`<span class="dot" style="background:${(CAT[c]||CAT.other).c}"></span>`;
+/* ブラウザで開いたときだけ、ホーム画面への追加方法を出す */
+let instEvt=null,instHide=false;try{instHide=localStorage.getItem('ll-inst-hide')==='1'}catch(e){}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;try{render()}catch(_){}});
+addEventListener('appinstalled',()=>{instEvt=null;instHide=true;try{render()}catch(_){}});
+function installHTML(){
+  const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(sa||instHide)return'';
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua);if(!ios&&!and)return'';
+  const steps=ios?'右下の「…」（または共有ボタン）→「共有」→「ホーム画面に追加」→「追加」':'右上の「︙」→「アプリをインストール」または「ホーム画面に追加」';
+  return `<div class="banner" style="background:var(--p2)"><p><b>ホーム画面に追加すると、アプリのように使えます。</b><br><span style="font-size:13px">${steps}</span></p><div class="row" style="gap:8px">${instEvt?'<button class="btn sm pri" data-a="instGo">ホーム画面に追加</button>':''}<button class="btn sm ghost" data-a="instHide">閉じる</button></div></div>`;
+}
 function bannerHTML(){
-  if(!sample)return'';
-  return `<div class="banner"><p><b>サンプルデータを表示中</b>です。操作は試せますが保存されません。</p><button class="btn sm pri" data-a="startReal">自分の記録を始める</button></div>`;
+  if(!sample)return installHTML();
+  return installHTML()+`<div class="banner"><p><b>サンプルデータを表示中</b>です。操作は試せますが保存されません。</p><button class="btn sm pri" data-a="startReal">自分の記録を始める</button></div>`;
 }
 /* どのタブでも右上に「設定」ボタン（アイコン＋文字） */
 const SETBTN=`<button class="setbtn" data-a="settings" aria-label="設定を開く">${'{IC_GEAR}'}<span>設定</span></button>`;
@@ -1213,6 +1223,8 @@ const act={
   catVar:d=>{catVar=d.v==='1';render()},
   arcMore:()=>{arcLim+=6;render()},
   goMoM:d=>{tab='review';sub.review='money';sel=d.m+'-01';catOff=0;mShift=0;location.hash='review';render();window.scrollTo(0,0)},
+  instGo:async()=>{if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;render()},
+  instHide:()=>{instHide=true;try{localStorage.setItem('ll-inst-hide','1')}catch(e){}render()},
   goWk:d=>{tab='review';sub.review='week';sel=d.d;location.hash='review';render();window.scrollTo(0,0)},
   goMo:d=>{tab='review';sub.review='month';revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
   digDone:d=>{const prev=items.get('settings');put({...(prev||{}),id:'settings',kind:'settings',digSeen:d.d});toast('「ふりかえり」の「これまでのまとめ」にあります')},
