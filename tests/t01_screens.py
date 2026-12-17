@@ -29,7 +29,7 @@ with sync_playwright() as p:
         pg.locator('#pane').screenshot(path=f'tests/out/setup_{th}.png')
         pg.fill('#pane [name=wake]','06:30');pg.fill('#pane [name=bed]','23:00');pg.fill('#pane [name=budget]','80000');pg.fill('#pane [name=goal]','64.5');pg.click('#pane form button.pri');pg.wait_for_timeout(400)
         print(th,'after setup toast:',pg.locator('#toast').inner_text()[:20])
-        pg.click('nav [data-tab=body]');pg.wait_for_timeout(300);print(th,'goal row:',pg.locator('.goalrow').inner_text().replace('\n',' '))
+        pg.click('nav [data-tab=body]');pg.wait_for_timeout(300);print(th,'goal row:',pg.locator('.goalrow').inner_text().replace('\n',' ') if pg.locator('.goalrow').count() else '（体重0件なので出さない）')
         pg.click('nav [data-tab=plan]');pg.wait_for_timeout(300);pg.click('[data-a=pick][data-d="2026-12-15"]');pg.wait_for_timeout(300);print(th,'15th has 23:00 sleep:','23:00' in pg.locator('#app').inner_text(), '06:30' in pg.locator('#app').inner_text())
         c.close()
     print(errs or 'no errors');b.close()
