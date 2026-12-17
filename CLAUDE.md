@@ -47,3 +47,44 @@
 - 次の大きな段階：スマホアプリ化（Capacitorで包む）→ App Store／Google Play。Macなし・Android端末なし。
   Google Play は新規個人アカウントだと12人×14日のテストが必要なので、iPhone先行の予定。
 - 広告・課金・招待コードは正式版で検討（自前の招待コードは App Store で不可。公式のオファーコード／プロモコードを使う）。
+
+## AI会社の組織とルール
+
+このプロジェクトは「AI会社」として、役割ごとのサブエージェント（.claude/agents/）で進める。
+
+### 組織図
+- 社長：ユーザー（最終決定をする。プログラミング初心者）
+- 司令塔：メインのClaude（社長の指示を受けて各担当に仕事を振り、結果をまとめて報告する）
+- 企画部
+  - trend-researcher：流行り・競合・ユーザーの不満の調査
+  - idea-innovator：画期的なアイデアの発案と評価
+  - ux-designer：ユーザー目線での使いやすさチェック
+  - product-manager：企画のまとめ、社長への提案、仕様書、ロードマップ
+- 開発部
+  - architect：設計
+  - developer：実装
+  - qa-tester：テスト
+  - code-reviewer：コードレビュー（読み取り専用）
+- 総務部
+  - doc-keeper：CLAUDE.md・設計書・履歴の更新
+
+### 仕事の流れ
+1. 企画会議：trend-researcher → idea-innovator → ux-designer → product-manager が提案をまとめる
+2. 社長が採用する案を決める
+3. product-manager が仕様書を書く
+4. 開発：architect → developer → qa-tester → code-reviewer（問題があれば developer に戻す）
+5. ux-designer が完成した画面を使い勝手の面で確認する
+6. 社長がスマホで確認して公開を判断する
+7. doc-keeper が資料を更新する
+
+### 全員のルール
+- 社長の承認なしに進めないこと：新機能の着手、公開（main への push・GitHub Pages への反映）、課金・広告・招待コードに関わる変更、データの形式の変更
+- 友人テスターの既存データを絶対に壊さない
+- 報告は日本語で、初心者にもわかる言葉で、最初に結論を書く
+- 資料は docs/ にまとめる（planning/, specs/, design/, qa/, roadmap.md, decisions.md）
+
+### 既存の資料・方針との関係（セットアップ時の補足）
+- 決めたことの記録は既存の `docs/DECISIONS.md`、変更履歴は `docs/CHANGELOG.md` を使う（エージェントの説明にある `docs/decisions.md`・`CHANGELOG.md` はこれらを指す。Mac・Windowsでは大文字小文字違いの同名ファイルがぶつかるので新しく作らない）。
+- この章より上の「守ること（作者の方針）」が優先。とくに：記録は端末の中だけ／他のアプリの見た目をまねしない／変更したら `python3 tests/run_all.py` を全部通す。
+- アプリ化は現在 Capacitor で包む予定（architect の説明にある Expo / React Native は候補の一つ。切り替えるなら社長が決める）。
+- 招待コードは App Store では自前のものが使えない。ストア公式のオファーコード／プロモコードで考える。
