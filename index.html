@@ -128,6 +128,8 @@ nav .rec svg{width:26px;height:26px;stroke-width:2.4}
 #sh .bd{position:absolute;inset:0;background:#0008}
 #sh .pane{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--pn);border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
 #sh h2{font-size:20px;margin-bottom:12px}
+/* 画面がとても低いとき（小さいスマホでキーボードが出たとき）はシートを上まで使い、保存ボタンを隠さない */
+@media (max-height:420px){#sh .pane{max-height:calc(100vh - 8px)}#sh h2{margin-bottom:8px}}
 label.f{display:block;font-size:13px;color:var(--sub);margin:14px 0 6px}
 #sh .grab{position:sticky;top:-18px;z-index:2;height:30px;margin:-18px -18px 4px;background:var(--pn);touch-action:none;cursor:grab;border-radius:22px 22px 0 0}#sh .grab::after{content:'';position:absolute;left:50%;top:10px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--ln)}
 .chips.g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -223,13 +225,13 @@ function startAbs(){
     else{let m=Infinity;for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number'){if(x.a<m)m=x.a}else if((x.kind==='tx'||x.kind==='w'||x.kind==='wo')&&typeof x.date==='string'){const v=dn(x.date)*1440;if(v<m)m=v}}_sa=isFinite(m)?m:null}}
   return _sa==null?null:Math.min(_sa,nowAbs());/* 未来の日付の記録があっても今より後にはしない */
 }
-const startDay=()=>{const s=startAbs();return s==null?null:fromDn(Math.floor(s/1440))};
-const startMonth=()=>{const d=startDay();return d&&d.slice(0,7)};
 /* 始めた時刻が今より後（時計がずれた端末で始めた）なら、今日の0時に直して保存する。
    始めたときに入れたくり返しの予定も、その日まで出なくなるので今日からにする */
 function fixFutureStart(){if(sample||!loaded)return;const st=items.get('settings'),n=nowAbs();if(!st||typeof st.startAt!=='number'||st.startAt<=n)return;
   const T=today(),sd=fromDn(Math.floor(st.startAt/1440));let m=dn(T)*1440;for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number'&&x.a<m)m=x.a;else if((x.kind==='tx'||x.kind==='w'||x.kind==='wo')&&typeof x.date==='string'&&dn(x.date)*1440<m)m=dn(x.date)*1440}
   batch(()=>{put({...st,startAt:m});for(const r of all('routine'))if(r.from&&r.from>T&&r.from<=sd)put({...r,from:T})})}
+const startDay=()=>{const s=startAbs();return s==null?null:fromDn(Math.floor(s/1440))};
+const startMonth=()=>{const d=startDay();return d&&d.slice(0,7)};
 /* 何かを記録した日（活動・自分で入れたお金・体重・ジム）。同じ日は1日 */
 function recDays(){const ds=new Set();for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number')ds.add(fromDn(Math.floor(x.a/1440)));else if(x.kind==='tx'&&!x.recId&&x.date)ds.add(x.date);else if((x.kind==='w'||x.kind==='wo')&&x.date)ds.add(x.date)}return ds}
 function planList(d){
@@ -252,9 +254,13 @@ function pending(d){const lo=dn(d)*1440,n=nowAbs(),hi=Math.min(lo+1440,n),sa=sta
 function pendDays(T){const first=startDay(),out=[];if(!first)return[];for(let i=1;i<=7;i++){const d=addD(T,-i);if(d<first)break;const ps=pendOpen(d);if(ps.length)out.push({d,n:ps.length,ps})}return out}
 /* ほかの記録でほぼ埋まっている予定は、記録済みとみなして数えない */
 function pendOpen(d){return pending(d).filter(p=>{let c=0;for(const e of entriesIn(p.a,p.b))c+=Math.min(e.b,p.b)-Math.max(e.a,p.a);return c<(p.b-p.a)*.9})}
+/* その日の「数え始め」（通算の分）。始めた時刻より前は数えない。
+   ただし始めた日より前の日にあとから記録を足したときは、その日の最初の記録から数える（記録がなければ数えない） */
+function dayLo(d){const lo=dn(d)*1440,hi=lo+1440,sa=startAbs();if(sa==null||sa<=lo)return lo;if(sa<hi)return sa;
+  let c=hi;for(const e of entriesIn(lo,hi))if(e.a<c)c=e.a;return Math.max(lo,c)}
 function gaps(d,min=15){
   /* 始めた時刻より前は「記録のない時間」にしない */
-  const sa=startAbs(),lo=Math.max(dn(d)*1440,sa==null?-Infinity:sa),hi=Math.min(dn(d)*1440+1440,nowAbs());if(hi<=lo)return[];
+  const lo=dayLo(d),hi=Math.min(dn(d)*1440+1440,nowAbs());if(hi<=lo)return[];
   const g=[];let c=lo;
   for(const e of entriesIn(lo,hi)){if(e.a>c)g.push([c,Math.min(e.a,hi)]);c=Math.max(c,e.b)}
   if(c<hi)g.push([c,hi]);
@@ -479,7 +485,7 @@ function homeExtras(T,hr){
 const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
 function dcCard(T,hr){if(hr<17&&!sample)return'';let done=false;try{done=localStorage.getItem('ll-closed')===T}catch(e){}
   return `<button class="card dcbtn" data-a="dcOpen"><span class="mo" style="color:var(--acc)">${MOON}</span><span style="flex:1"><b style="font-size:17px">${done?'今日は閉じました':'今日を閉じる'}</b><br><span class="mute" style="font-size:13px">${done?'見直す':'1分で、今日の記録をしめくくる'}</span></span><span class="mute">›</span></button>`}
-function dayLine(T){const sa=startAbs(),lo=dn(T)*1440,hi=Math.min(lo+1440,nowAbs()),lo2=Math.max(lo,sa==null?lo:sa),at=catTotals(entriesIn(lo,hi),lo,hi),tot=Object.values(at).reduce((a,v)=>a+v,0),top=Object.entries(at).filter(([k])=>k!=='sleep'&&k!=='free').sort((a,b)=>b[1]-a[1])[0];
+function dayLine(T){const lo=dn(T)*1440,hi=Math.min(lo+1440,nowAbs()),lo2=dayLo(T),at=catTotals(entriesIn(lo,hi),lo,hi),tot=Object.values(at).reduce((a,v)=>a+v,0),top=Object.entries(at).filter(([k])=>k!=='sleep'&&k!=='free').sort((a,b)=>b[1]-a[1])[0];
   const sp=all('tx').filter(x=>x.type==='out'&&x.date===T).reduce((a,x)=>a+x.amt,0),td=all('task').filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T).length;
   return {rec:hi>lo2?Math.min(100,Math.round(tot/(hi-lo2)*100)):0,top,sp,td}}/* 割合は始めた時刻から */
 function dayClose(step){dcStep=step;const T=today(),N=5,dots=`<div class="dcdots">${Array.from({length:N},(_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
@@ -533,7 +539,7 @@ function vToday(){
   blocks.todo=`<div class="card"><div class="hd"><h2>ToDo</h2><span>今日の残り ${open.length}件</span></div>${open.concat(doneT).map(taskRow).join('')||'<p class="empty">今日のToDoはありません</p>'}${tmL.length?`<h3 class="subh">明日 <span class="mute num">${tmL.length}件</span></h3>${tmL.map(taskRow).join('')}`:''}${qForm('quickTask',qd)}${later?`<div style="text-align:right;margin-top:6px"><button class="link" data-a="goTodo">すべてのToDo（ほか${later}件）›</button></div>`:''}</div>`}
   const mo=T.slice(0,7),txs=all('tx').filter(x=>x.date.startsWith(mo)),inc=txs.filter(x=>x.type==='in').reduce((s,x)=>s+x.amt,0),out=txs.filter(x=>x.type==='out').reduce((s,x)=>s+x.amt,0);
   const gym=all('wo').filter(w=>w.date.startsWith(mo)).length,a7=avgKg(T);
-  blocks.month=`<div class="card"><div class="hd"><h2>${Number(mo.slice(5))}月のようす</h2><button class="link" data-a="goWeek">ふりかえり ›</button></div><div class="grid3">${(()=>{const bud=S().budget,vo=txs.filter(x=>x.type==='out'&&!isFixed(x)).reduce((a,x)=>a+x.amt,0);return bud?`<button style="text-align:left" data-a="goMoney"><small>使える残り</small><b class="num" style="color:${vo>bud?'var(--warn)':'inherit'}">${vo>bud?'−':''}${yen(Math.abs(bud-vo))}</b></button>`:`<button style="text-align:left" data-a="goMoney"><small>収支</small><b class="num">${(inc-out>=0?'+':'−')+yen(Math.abs(inc-out))}</b></button>`})()}<button style="text-align:left" data-tab="body"><small>ジム</small><b class="num">${gym}回</b></button><button style="text-align:left" data-tab="body"><small>体重 7日平均</small><b class="num">${a7?a7.toFixed(1)+'kg':'—'}</b></button></div></div>`;
+  blocks.month=`<div class="card"><div class="hd"><h2>${Number(mo.slice(5))}月のようす</h2><button class="link" data-a="goWeek">ふりかえり ›</button></div><div class="grid3">${(()=>{const bud=S().budget,vo=txs.filter(x=>x.type==='out'&&!isFixed(x)).reduce((a,x)=>a+x.amt,0);return bud?`<button style="text-align:left" data-a="goMoney"><small>使える残り</small><b class="num" style="color:${vo>bud?'var(--warn)':'inherit'}">${vo>bud?'−':''}${yen(Math.abs(bud-vo))}</b></button>`:inc?`<button style="text-align:left" data-a="goMoney"><small>収支</small><b class="num">${(inc-out>=0?'+':'−')+yen(Math.abs(inc-out))}</b></button>`:`<button style="text-align:left" data-a="goMoney"><small>支出</small><b class="num">${yen(out)}</b></button>`/* 収入0の月は「−」を出さず支出として出す */})()}<button style="text-align:left" data-tab="body"><small>ジム</small><b class="num">${gym}回</b></button><button style="text-align:left" data-tab="body"><small>体重 7日平均</small><b class="num">${a7?a7.toFixed(1)+'kg':'—'}</b></button></div></div>`;
   h+=DC;for(const c of homeOrder())if(c.on&&blocks[c.k])h+=blocks[c.k];
   return h;
 }
@@ -651,7 +657,7 @@ function ringSVG(d,mini){
   }
   if(isT){const[a,b]=pt(n-lo,mini?128:124);g+=`<line x1="${cx}" y1="${cx}" x2="${a}" y2="${b}" stroke="var(--acc)" stroke-width="${mini?6:2.2}" stroke-linecap="round"/><circle cx="${a}" cy="${b}" r="${mini?10:4.5}" fill="var(--acc)"/>`}
   g+=`<circle cx="${cx}" cy="${cx}" r="${mini?66:70}" fill="var(--pn)"/>`;
-  const span=Math.min(hi,n)-lo,sa=startAbs(),sp2=Math.min(hi,n)-Math.max(lo,sa==null?lo:sa),rec=sp2>0?Math.round((sp2-gaps(d,1).reduce((s,[a,b])=>s+b-a,0))/sp2*100)+'%':'—';/* 記録した割合は始めた時刻から数える */
+  const span=Math.min(hi,n)-lo,sp2=Math.min(hi,n)-dayLo(d),rec=sp2>0?Math.round((sp2-gaps(d,1).reduce((s,[a,b])=>s+b-a,0))/sp2*100)+'%':'—';/* 記録した割合は始めた時刻から数える */
   if(mini)g+=`<text x="${cx}" y="${cx+16}" text-anchor="middle" font-size="46" font-weight="800" fill="var(--ink)">${hm(n).slice(0,2)}<tspan font-size="30">時</tspan></text>`;
   else if(span>0){
     const cur=isT?entriesIn(n-1,n+1)[0]||flat(planList(d)).find(p=>p.a<=n&&p.b>n):null,title=cur?(cur.title||(cur.src&&cur.src.title)||CAT[cur.cat].n):'予定のない時間';
@@ -664,7 +670,7 @@ function vReview(){
   let h=topHTML('予定と実際をくらべる','ふりかえり')+bannerHTML();
   if(!['week','month','money'].includes(sub.review))sub.review='week';const isT=sub.review!=='money';if(isT)revP=sub.review;
   h+=`<div class="seg"><button class="${isT?'on':''}" data-a="sub" data-k="review" data-v="${revP}">時間</button><button class="${!isT?'on':''}" data-a="sub" data-k="review" data-v="money">お金</button></div>`;
-  if(!sample&&isT){const days=recDays().size;if(days<7){/* お金タブでは出さない */const left=7-days;h+=`<div class="card" style="background:var(--p2)"><div class="hd"><h2 style="font-size:16px">記録をはじめて ${days}日</h2><span class="num">${days}/7</span></div><div class="row" style="gap:6px;margin:4px 0 10px">${Array.from({length:7},(_,i)=>`<i style="flex:1;height:8px;border-radius:4px;background:${i<days?'var(--acc)':'var(--ln)'}"></i>`).join('')}</div><p style="margin:0;font-size:14px;line-height:1.6">${days?`あと<b>${left}日</b>記録すると、1週間分のふりかえりがそろいます。`:'まず今日の予定を「予定どおり」にするか、活動を記録してみましょう。'}予定との差や円グラフは、記録した日から少しずつ出ます。</p></div>`}}
+  if(!sample&&isT){const days=recDays().size;if(days&&days<7){/* お金タブでは出さない。0日のときは下の「次の一歩」だけにする */const left=7-days;h+=`<div class="card" style="background:var(--p2)"><div class="hd"><h2 style="font-size:16px">記録をはじめて ${days}日</h2><span class="num">${days}/7</span></div><div class="row" style="gap:6px;margin:4px 0 10px">${Array.from({length:7},(_,i)=>`<i style="flex:1;height:8px;border-radius:4px;background:${i<days?'var(--acc)':'var(--ln)'}"></i>`).join('')}</div><p style="margin:0;font-size:14px;line-height:1.6">あと<b>${left}日</b>記録すると、1週間分のふりかえりがそろいます。予定との差や円グラフは、記録した日から少しずつ出ます。</p></div>`}}
   if(isT)h+=`<div class="seg2" role="tablist" aria-label="ふりかえる期間">${[['week','週ごと'],['month','月ごと']].map(([k,n])=>`<button role="tab" aria-selected="${sub.review===k}" class="${sub.review===k?'on':''}" data-a="sub" data-k="review" data-v="${k}">${n}</button>`).join('')}</div>`;
   if(sub.review==='day'){
     const d=sel,lo=dn(d)*1440,hi=lo+1440,n=nowAbs();
@@ -679,7 +685,7 @@ function vReview(){
     const T=today(),tm=T.slice(0,7),mo=revM||tm,[y,m]=mo.split('-').map(Number);
     h+=`<div class="datenav"><button class="ib" data-a="revMon" data-n="-1" aria-label="前の月">‹</button><b>${y}年${m}月${mo===tm?'（途中）':''}</b><button class="ib" data-a="revMon" data-n="1" aria-label="次の月" ${mo>=tm?'disabled':''}>›</button></div>`;
     const M=monthStat(mo);if(!M)return h+'<p class="empty">この月はまだ始まっていません</p>'+archHTML('month');
-    if(M.tot===0)return h+`<div class="card"><p style="margin:0;font-size:21px;font-weight:700;line-height:1.45">この月はまだ記録がありません。</p>${mo===tm?'<button class="btn pri" style="width:100%;margin-top:12px" data-a="goFlow">今日の予定を確認する</button>':''}</div>`+archHTML('month');
+    if(M.tot===0)return h+`<div class="card"><p style="margin:0;font-size:21px;font-weight:700;line-height:1.45">この月はまだ${recDays().size?'活動の記録':'記録'}がありません。</p>${mo===tm?'<button class="btn pri" style="width:100%;margin-top:12px" data-a="goFlow">今日の予定を確認する</button>':''}</div>`+archHTML('month');
     const{lo,hi,at,rows,tot,span,rec,el}=M;
     const pmo=ymd(new Date(y,m-2,1)).slice(0,7),plo=dn(pmo+'-01')*1440,pnd=new Date(y,m-1,0).getDate(),phi=plo+Math.min(pnd,el)*1440,pat=catTotals(entriesIn(plo,phi),plo,phi),hasPrev=Object.keys(pat).length>0;
     const dd=new Set(entriesIn(lo,hi).map(e=>fromDn(Math.floor(e.a/1440)))).size,sd=startDay(),el2=Math.max(1,el-(sd&&sd>mo+'-01'?dn(sd)-dn(mo+'-01'):0));/* 表示用：始めた日から数えた日数 */
@@ -694,8 +700,8 @@ function vReview(){
     const mon=addD(sel,-((wday(sel)+6)%7)),days=Array.from({length:7},(_,i)=>addD(mon,i)),n=nowAbs();
     h+=`<div class="datenav"><button class="ib" data-a="day" data-n="-7" aria-label="前の週">‹</button><b>${wkLabel(mon)}</b><button class="ib" data-a="day" data-n="7" aria-label="次の週">›</button></div>`;
     const W=weekStat(mon);if(!W)return h+'<p class="empty">この週はまだ始まっていません</p>'+archHTML('week');
-    /* 記録0件の週：一文と（今の週だけ）次の一歩のボタン */
-    if(W.tot===0)return h+`<div class="card"><p style="margin:0;font-size:21px;font-weight:700;line-height:1.45">この週はまだ記録がありません。</p>${mon===addD(today(),-((wday(today())+6)%7))?'<button class="btn pri" style="width:100%;margin-top:12px" data-a="goFlow">今日の予定を確認する</button>':''}</div>`+archHTML('week');
+    /* 記録0件の週：一文と（今の週だけ）次の一歩のボタン。お金・体重だけ記録している人には「活動の記録」と言う */
+    if(W.tot===0)return h+`<div class="card"><p style="margin:0;font-size:21px;font-weight:700;line-height:1.45">この週はまだ${recDays().size?'活動の記録':'記録'}がありません。</p>${mon===addD(today(),-((wday(today())+6)%7))?'<button class="btn pri" style="width:100%;margin-top:12px" data-a="goFlow">今日の予定を確認する</button>':''}</div>`+archHTML('week');
     const{lo,hi,at,rows,tot,span,rec}=W;
     {const so=S().sumOff,nt=(rec<60?`<p style="margin:8px 0 0;font-size:14px;color:var(--warn)">記録が少ないため、差の数字は参考程度に見てください。</p>`:'');if(!so||nt)h+=`<div class="card">${so?'':`<p style="margin:0;font-size:21px;font-weight:700;line-height:1.45">${W.head}</p>`}${nt}</div>`}
     h+=donutHTML(at,span);
@@ -707,7 +713,7 @@ function vReview(){
     h+=vsPlan(rows,'');
     {const tot={};const rowsD=days.map(d=>{const dl=dn(d)*1440,dh=dl+1440,es=entriesIn(dl,dh),cut=Math.min(dh,n);
       es.forEach(e=>{const m=Math.min(e.b,dh)-Math.max(e.a,dl);if(m>0&&e.cat!=='free')tot[e.cat]=(tot[e.cat]||0)+m});
-      const recd=es.reduce((s,e)=>s+Math.max(0,Math.min(e.b,cut)-Math.max(e.a,dl)),0),span=cut-dl,sa=startAbs(),sp2=cut-Math.max(dl,sa==null?dl:sa);/* 割合は始めた時刻から */
+      const recd=es.reduce((s,e)=>s+Math.max(0,Math.min(e.b,cut)-Math.max(e.a,dl)),0),span=cut-dl,sp2=cut-dayLo(d);/* 割合は始めた時刻から */
       const segs=es.map(e=>{const a=Math.max(e.a,dl)-dl,b=Math.min(e.b,dh)-dl;return `<i style="left:${a/14.4}%;width:${(b-a)/14.4}%;background:${(CAT[e.cat]||CAT.other).c};opacity:${e.cat==='free'?.35:1}"></i>`}).join('');
       const fut=span<1440?`<i class="fut" style="left:${Math.max(0,span)/14.4}%;width:${(1440-Math.max(0,span))/14.4}%"></i>`:'';
       const isT=d===today();
@@ -902,10 +908,12 @@ function drawMoney(){
     [1,15,nd].forEach((d,k)=>g+=`<text x="${X(d)}" y="${H-6}" font-size="11" fill="${ink}" text-anchor="${['start','middle','end'][k]}">${d}日</text>`);
     u.setAttribute('viewBox',`0 0 ${W} ${H}`);u.innerHTML=g}
   drawMon()}
+/* 月ごとの収支を出し始める月：使い始めた月と、いちばん古いお金の記録の月の早いほう（あとから先月の分を入れても見えるように） */
+function moneyStartMonth(){const sm=startMonth();if(!sm)return null;let m=sm;for(const x of all('tx'))if(typeof x.date==='string'&&x.date.slice(0,7)<m)m=x.date.slice(0,7);return m}
 function drawMon(){const ink='var(--sub)',T=today();
   const c=$('#mchart');
-  if(c){const pm=c.dataset.m,[py,pmn]=pm.split('-').map(Number),tm=T.slice(0,7),[ty,tmn]=tm.split('-').map(Number),mx=(ty-py)*12+(tmn-pmn);if(mShift>mx)mShift=mx;/* 使い始めた月より前へは動かさない・描かない */const sm=startMonth(),mn=sm?Math.min(0,(Number(sm.slice(0,4))-py)*12+(Number(sm.slice(5))-pmn)):-Infinity;if(mShift<mn)mShift=mn;const end=ymd(new Date(py,pmn-1+mShift,1)).slice(0,7),[y,m]=end.split('-').map(Number),ms=Array.from({length:mRange},(_,i)=>ymd(new Date(y,m-mRange+i,1)).slice(0,7)),st=ms.map(monthStats);
-    {const rl=$('#mrange'),nx=$('#mnext'),bk=$('#mback'),fs=st.filter((s,i)=>ms[i]<tm&&(s.out||s.inc)),tot=fs.reduce((a,s)=>a+s.out,0),n=fs.length;if(rl)rl.innerHTML=`${Number(ms[0].slice(0,4))}年${Number(ms[0].slice(5))}月 〜 ${ms[0].slice(0,4)!==end.slice(0,4)?Number(end.slice(0,4))+'年':''}${m}月<br><span class="mute num">${n?`平均で毎月 ${(()=>{const nv=Math.round(fs.reduce((a,s)=>a+s.inc-s.out,0)/n);return (nv>=0?'+':'−')+man(Math.abs(nv))+(nv>=0?' 残る':' 足りない')})()}`:'—'}</span>`;if(nx)nx.disabled=mShift>=mx;const pv=$('[data-a=mpan][data-n="-1"]');if(pv)pv.disabled=mShift<=mn;if(bk){bk.style.display=mShift?'':'none';bk.textContent=`${pmn}月に戻る ›`}}
+  if(c){const pm=c.dataset.m,[py,pmn]=pm.split('-').map(Number),tm=T.slice(0,7),[ty,tmn]=tm.split('-').map(Number),mx=(ty-py)*12+(tmn-pmn);if(mShift>mx)mShift=mx;/* 使い始めた月（お金の記録がもっと前にあればその月）より前へは動かさない・描かない */const sm=moneyStartMonth(),mn=sm?Math.min(0,(Number(sm.slice(0,4))-py)*12+(Number(sm.slice(5))-pmn)):-Infinity;if(mShift<mn)mShift=mn;const end=ymd(new Date(py,pmn-1+mShift,1)).slice(0,7),[y,m]=end.split('-').map(Number),ms=Array.from({length:mRange},(_,i)=>ymd(new Date(y,m-mRange+i,1)).slice(0,7)),st=ms.map(monthStats);
+    {const rl=$('#mrange'),nx=$('#mnext'),bk=$('#mback'),fs=st.filter((s,i)=>ms[i]<tm&&(!sm||ms[i]>=sm)&&(s.out||s.inc))/* 平均も描いている月だけで出す */,tot=fs.reduce((a,s)=>a+s.out,0),n=fs.length;if(rl)rl.innerHTML=`${Number(ms[0].slice(0,4))}年${Number(ms[0].slice(5))}月 〜 ${ms[0].slice(0,4)!==end.slice(0,4)?Number(end.slice(0,4))+'年':''}${m}月<br><span class="mute num">${n?`平均で毎月 ${(()=>{const nv=Math.round(fs.reduce((a,s)=>a+s.inc-s.out,0)/n);return (nv>=0?'+':'−')+man(Math.abs(nv))+(nv>=0?' 残る':' 足りない')})()}`:'—'}</span>`;if(nx)nx.disabled=mShift>=mx;const pv=$('[data-a=mpan][data-n="-1"]');if(pv)pv.disabled=mShift<=mn;if(bk){bk.style.display=mShift?'':'none';bk.textContent=`${pmn}月に戻る ›`}}
     const W=c.clientWidth||320,H=200,top=Math.max(1,...st.map(s=>Math.max(s.out,s.inc)))*1.12,x0=44,x1=W-6,y0=14,y1=H-24,bw=(x1-x0)/ms.length,Y=v=>y0+(top-v)/top*(y1-y0);
     let g='';for(let k=0;k<=3;k++){const v=top*k/3;g+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)"/><text x="0" y="${Y(v)+4}" font-size="11" fill="${ink}">${man(v)}</text>`}
     st.forEach((s,i)=>{if(sm&&ms[i]<sm)return;const cx=x0+bw*i+bw/2,w=Math.min(28,bw*.58),xl=cx-w/2,cur=ms[i]===ymd(new Date(py,pmn-1+catOff,1)).slice(0,7);
