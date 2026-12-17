@@ -23,7 +23,7 @@ with sync_playwright() as p:
         pg.click('#pane form[data-f=set] button.pri');pg.wait_for_timeout(300);pg.evaluate("document.querySelector('#sh').classList.remove('open')")
         # card expense
         pg.click('[data-a=recMenu]');pg.wait_for_timeout(250);pg.click('#pane [data-a=txForm]');pg.wait_for_timeout(250)
-        pg.fill('#pane [name=amt]','12000');pg.click('#pane [data-chip=pay][data-v=card]');pg.locator('#pane').screenshot(path=f'tests/out/card_{th}.png');pg.click('#pane form button.pri');pg.wait_for_timeout(300)
+        pg.fill('#pane [name=amt]','12000');pg.click('#pane details.more summary');pg.click('#pane [data-chip=pay][data-v=card]');pg.locator('#pane').screenshot(path=f'tests/out/card_{th}.png');pg.click('#pane form button.pri');pg.wait_for_timeout(300)
         pg.click('[data-a=sub][data-v=money]');pg.wait_for_timeout(400)
         pg.locator('#catcard').screenshot(path=f'tests/out/catcard_{th}.png')
         print(th,'catcard text:',pg.locator('#catcard').inner_text().replace('\n',' ')[:160])
