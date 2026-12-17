@@ -369,7 +369,7 @@ function findPlan(id){
 function makeSample(){
   const m=new Map(),T=today(),add=o=>m.set(o.id,o);
   let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
-  add({id:'settings',kind:'settings',goalKg:70,budget:110000,hobbies:['ゴルフ','読書','ゲーム'],goals:[{cat:'study',type:'min',h:5},{cat:'hobby',type:'max',h:15}]});
+  add({id:'settings',kind:'settings',goalKg:70,budget:110000,goals:[{cat:'study',type:'min',h:5}]});
   [['rc1','給与',320000,'in','salary',25,false],['rc2','家賃',78000,'out','home',1,true],['rc3','スマホ',4800,'out','comm',1,true],['rc4','動画サブスク',1490,'out','sub',15,true]].forEach(([id,title,amt,type,mc,day,fixed])=>add({id,kind:'rec',title,amt,type,mc,day,fixed}));
   [['sleep','睡眠','23:30','07:00',[0,1,2,3,4,5,6]],['life','朝食・身支度','07:00','07:45',[0,1,2,3,4,5,6]],['work','仕事','09:00','18:00',[1,2,3,4,5]],['life','夕食・入浴','19:30','20:30',[0,1,2,3,4,5,6]]]
     .forEach(([cat,title,s,e,days],i)=>add({id:'rt'+i,kind:'routine',cat,title,s:toMin(s),e:toMin(e),days}));
@@ -378,8 +378,8 @@ function makeSample(){
     const w=wday(addD(T,o));
     if(w===1||w===3||w===5)P(o,'ジム',`move`,'18:30','19:30');
     if(w>=1&&w<=5)P(o,'資格勉強','study','22:00','23:00');
-    if(w===0)P(o,'ゴルフ練習','hobby','09:00','12:00',{hobby:'ゴルフ'});
-    if(w===6)P(o,'読書','hobby','14:00','16:00',{hobby:'読書'});
+    if(w===0)P(o,'ゴルフ練習','move','09:00','12:00');
+    if(w===6)P(o,'読書','other','14:00','16:00');
     if(w===6)P(o,'友達とランチ','social','12:00','14:00');
   }
   items=m;
@@ -390,14 +390,14 @@ function makeSample(){
       if(p.b>n)break;
       if(m.has('e'+p.id)||m.has('skip:'+p.id))continue;
       let a=Math.max(p.a+Math.round((rnd()-.4)*20),last),b=p.b+Math.round((rnd()-.3)*25);
-      let cat=p.cat,title=p.title,hobby=p.hobby||'';
-      if(p.cat==='study'&&rnd()<.45){cat='hobby';title='ゲーム';hobby='ゲーム'}
+      let cat=p.cat,title=p.title;
+      if(p.cat==='study'&&rnd()<.45){cat='other';title='ゲーム'}
       if(p.cat==='move'&&rnd()<.25)continue;
       if(b>n)b=n;if(b-a<10)continue;
-      add({id:'e'+p.id,kind:'entry',a,b,cat,title,hobby,planId:cat===p.cat?p.id:null});
+      add({id:'e'+p.id,kind:'entry',a,b,cat,title,planId:cat===p.cat?p.id:null});
       if(cat!==p.cat)add({id:'skip:'+p.id,kind:'skip',planId:p.id});
       last=b;
-      if(p.title==='夕食・入浴'&&o<0&&rnd()<.7){const ga=b+Math.round(rnd()*15),gb=ga+40+Math.round(rnd()*50);add({id:'eg'+d,kind:'entry',a:ga,b:gb,cat:'hobby',title:'ゲーム',hobby:'ゲーム'});last=gb}
+      if(p.title==='夕食・入浴'&&o<0&&rnd()<.7){const ga=b+Math.round(rnd()*15),gb=ga+40+Math.round(rnd()*50);add({id:'eg'+d,kind:'entry',a:ga,b:gb,cat:'other',title:'ゲーム'});last=gb}
     }
   }
   const tk=(id,title,due,x={})=>add({id,kind:'task',title,due,done:false,...x});
@@ -405,17 +405,17 @@ function makeSample(){
   let kg=77.9;
   for(let o=-120;o<=0;o++){kg+=(o<-34?-0.035:-0.07)+(rnd()-.5)*.45;if(rnd()<.85||o===0)add({id:'w:'+addD(T,o),kind:'w',date:addD(T,o),kg:Math.round(kg*10)/10})}
   const mo=T.slice(0,8),dd=Number(T.slice(8));
-  const tx=(d,amt,type,mc,memo,hobby,recId)=>{if(d<=dd)add({id:'x'+d+memo,kind:'tx',date:mo+pad(d),amt,type,mc,memo,hobby:hobby||'',fixed:FIXDEF.includes(mc),...(recId?{recId}:{})})};
-  tx(1,320000,'in','salary','給与','','rc1');tx(1,78000,'out','home','家賃','','rc2');tx(1,4800,'out','comm','スマホ','','rc3');
+  const tx=(d,amt,type,mc,memo,recId)=>{if(d<=dd)add({id:'x'+d+memo,kind:'tx',date:mo+pad(d),amt,type,mc,memo,fixed:FIXDEF.includes(mc),...(recId?{recId}:{})})};
+  tx(1,320000,'in','salary','給与','rc1');tx(1,78000,'out','home','家賃','rc2');tx(1,4800,'out','comm','スマホ','rc3');
   for(let d=1;d<=dd;d++){if(rnd()<.8)tx(d,600+Math.round(rnd()*9)*150,'out','food','食事');if(d%4===0)tx(d,2400+Math.round(rnd()*20)*100,'out','food','スーパー');if(d%6===3)tx(d,1200+Math.round(rnd()*10)*100,'out','daily','日用品')}
-  tx(3,1650,'out','hobby','書籍','読書');tx(6,2400,'out','hobby','ゴルフ練習場','ゴルフ');tx(9,5800,'out','social','飲み会');tx(11,1850,'out','hobby','ゲーム','ゲーム');tx(12,2400,'out','hobby','ゴルフ練習場','ゴルフ');
+  tx(3,1650,'out','other','書籍');tx(6,2400,'out','other','ゴルフ練習場');tx(9,5800,'out','social','飲み会');tx(11,1850,'out','other','ゲーム');tx(12,2400,'out','other','ゴルフ練習場');
   {const Y=Number(T.slice(0,4)),M=Number(T.slice(5,7));
   for(let k=1;k<=6;k++){const dt=new Date(Y,M-1-k,1),m2=ymd(dt).slice(0,8),nd2=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();
-    const t2=(d,amt,type,mc,memo,hobby,recId)=>add({id:'x'+m2+d+memo,kind:'tx',date:m2+pad(Math.min(d,nd2)),amt,type,mc,memo,hobby:hobby||'',fixed:FIXDEF.includes(mc),...(recId?{recId}:{})});
-    t2(1,320000,'in','salary','給与','','rc1');t2(1,78000,'out','home','家賃','','rc2');t2(1,4800,'out','comm','スマホ','','rc3');t2(15,1490,'out','sub','動画サブスク','','rc4');
+    const t2=(d,amt,type,mc,memo,recId)=>add({id:'x'+m2+d+memo,kind:'tx',date:m2+pad(Math.min(d,nd2)),amt,type,mc,memo,fixed:FIXDEF.includes(mc),...(recId?{recId}:{})});
+    t2(1,320000,'in','salary','給与','rc1');t2(1,78000,'out','home','家賃','rc2');t2(1,4800,'out','comm','スマホ','rc3');t2(15,1490,'out','sub','動画サブスク','rc4');
     for(let d=1;d<=nd2;d++){if(rnd()<.8)t2(d,600+Math.round(rnd()*9)*150,'out','food','食事');if(d%4===0)t2(d,2400+Math.round(rnd()*20)*100,'out','food','スーパー');if(d%6===3)t2(d,1200+Math.round(rnd()*10)*100,'out','daily','日用品')}
-    t2(9,4000+Math.round(rnd()*8)*500,'out','social','飲み会');t2(7,2400,'out','hobby','ゴルフ練習場','ゴルフ');t2(21,2400,'out','hobby','ゴルフ練習場','ゴルフ');t2(12,1650,'out','hobby','書籍','読書');t2(14,8000+Math.round(rnd()*10)*1000,'out','trans','交通');
-    if(k===6)t2(25,480000,'in','side','賞与');if(k===4)t2(18,36000,'out','daily','家電');if(k===2)t2(23,24000,'out','hobby','ゴルフ用品','ゴルフ');if(k===1)t2(20,15000,'out','social','忘年会');
+    t2(9,4000+Math.round(rnd()*8)*500,'out','social','飲み会');t2(7,2400,'out','other','ゴルフ練習場');t2(21,2400,'out','other','ゴルフ練習場');t2(12,1650,'out','other','書籍');t2(14,8000+Math.round(rnd()*10)*1000,'out','trans','交通');
+    if(k===6)t2(25,480000,'in','side','賞与');if(k===4)t2(18,36000,'out','daily','家電');if(k===2)t2(23,24000,'out','other','ゴルフ用品');if(k===1)t2(20,15000,'out','social','忘年会');
   }
   const bd=ymd(new Date(Y,M-1-6,0));add({id:'bal:'+bd,kind:'bal',date:bd,amt:1250000});}
   /* サンプルのトレーニング：約16週間、週2回、少しずつ重くなる */
