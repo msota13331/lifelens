@@ -6,7 +6,7 @@ os.makedirs('tests/out',exist_ok=True)
 from playwright.sync_api import sync_playwright
 data=json.load(open('tests/perf/data.json'))
 LS="JSON.parse(localStorage.getItem('lifelens-v1')||'[]')"
-KEYS={'id','kind','type','amt','mc','fixed','card','memo','date','hobby'}
+KEYS={'id','kind','type','amt','mc','fixed','card','memo','date'}  # 趣味（hobby）は削除済み。新しい記録には書かない
 errs=[]
 def ctx(b,th='light',w=390,h=844):
     c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,color_scheme=th,timezone_id='Asia/Tokyo');pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));return c,pg

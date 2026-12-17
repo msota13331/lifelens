@@ -72,7 +72,7 @@ h2{margin:0;font-size:18px;font-weight:700}
 .empty{color:var(--sub);font-size:14px;padding:8px 0}
 .big{font-size:30px;font-weight:800;line-height:1.1}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.grid3 small,.k small{display:block;color:var(--sub);font-size:12px}
+.grid3 small{display:block;color:var(--sub);font-size:12px}
 .grid3 b{font-size:19px;font-weight:700}
 .datenav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .datenav b{font-size:16px}
@@ -217,7 +217,7 @@ let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'
 
 /* ---------- data access ---------- */
 let _kc=null,_km=null,_ks=-1,_ver=0;const _wsc=new Map();const all=k=>{if(_km!==items||_ks!==items.size){_km=items;_ks=items.size;_kc=null}if(!_kc){_kc={};for(const x of items.values())(_kc[x.kind]||(_kc[x.kind]=[])).push(x)}return(_kc[k]||[]).slice()};
-const S=()=>Object.assign({goalKg:null,budget:110000,hobbies:['ゴルフ','読書','ゲーム']},items.get('settings')||{});
+const S=()=>Object.assign({goalKg:null,budget:110000},items.get('settings')||{});
 /* 記録を始めた時刻（通算の分）。これより前は「記録していない」「未確認」に数えない。
    settings.startAt があればそれ。なければ一番古い記録の時刻をその場で計算する（データには書き込まない）。
    startAt が今より後（時計がずれた端末で始めた・時差のある所で開いた）なら、書きかえずに
@@ -355,8 +355,8 @@ function saveEntry(e,force){
 }
 function confirmPlan(id,quiet,noForm){
   const p=findPlan(id);if(!p)return false;
-  const t=track(()=>saveEntry({id:uid(),kind:'entry',a:p.a,b:p.b,cat:p.cat,title:p.title,hobby:p.hobby||'',planId:p.id}));
-  if(t.r){if(noForm)return false;entryForm({kind:'entry',a:p.a,b:p.b,cat:p.cat,title:p.title,hobby:p.hobby,planId:p.id},'予定の時間が、ほかの記録と重なっています。時間を直すか、重なりを上書きしてください。');return false}
+  const t=track(()=>saveEntry({id:uid(),kind:'entry',a:p.a,b:p.b,cat:p.cat,title:p.title,planId:p.id}));
+  if(t.r){if(noForm)return false;entryForm({kind:'entry',a:p.a,b:p.b,cat:p.cat,title:p.title,planId:p.id},'予定の時間が、ほかの記録と重なっています。時間を直すか、重なりを上書きしてください。');return false}
   if(!quiet)toast('「'+p.title+'」を実績にしました',t.undo);
   return true;
 }
@@ -604,7 +604,7 @@ function dayView(){
   if(sel<=T){h+=pastDay(sel);const n=nowAbs(),fut=sel===T?planList(sel).filter(p=>p.a>=n):[];
     h+=`<div class="card"><div class="hd"><h2>${fut.length?'これからの予定':'予定を追加'}</h2><button class="btn sm pri" data-a="planForm" data-d="${sel}">＋ 予定</button></div>${fut.map(p=>`<button class="li" style="width:100%;text-align:left" data-a="${p.routine?'routines':'editPlan'}" data-id="${esc(p.id)}"><span class="num" style="width:50px;font-size:14px;font-weight:600">${hm(p.a)}</span>${cdot(p.cat)}<span class="t"><b>${esc(p.title)}</b><i>${p.routine?'くり返し · ':''}${dur(p.b-p.a)}${p.rem?' · 🔔'+remTxt(p.rem):''}</i></span></button>`).join('')}</div>`;}
   else{const lo=dn(sel)*1440,pl=planList(sel).filter(p=>p.a>=lo);
-  h+=`<div class="card" id="dayv" style="touch-action:pan-y"><div class="hd"><h2>${jd(sel)}</h2><button class="btn sm pri" data-a="planForm" data-d="${sel}">＋ 予定</button></div>${pl.map(p=>`<button class="li" style="width:100%;text-align:left" data-a="${p.routine?'routines':'editPlan'}" data-id="${esc(p.id)}"><span class="num" style="width:50px;font-size:14px;line-height:1.3;font-weight:600">${hm(p.a)}<br><span class="mute">${hm(p.b)}</span></span><span style="width:4px;align-self:stretch;border-radius:2px;background:${CAT[p.cat].c};opacity:${p.routine?.45:1}"></span><span class="t"><b>${esc(p.title)}</b><i>${p.routine?'くり返し':CAT[p.cat].n}${p.hobby?' · '+esc(p.hobby):''}${p.rem?' · 🔔'+remTxt(p.rem):''}</i></span></button>`).join('')||'<p class="empty">予定はありません</p>'}</div>`;
+  h+=`<div class="card" id="dayv" style="touch-action:pan-y"><div class="hd"><h2>${jd(sel)}</h2><button class="btn sm pri" data-a="planForm" data-d="${sel}">＋ 予定</button></div>${pl.map(p=>`<button class="li" style="width:100%;text-align:left" data-a="${p.routine?'routines':'editPlan'}" data-id="${esc(p.id)}"><span class="num" style="width:50px;font-size:14px;line-height:1.3;font-weight:600">${hm(p.a)}<br><span class="mute">${hm(p.b)}</span></span><span style="width:4px;align-self:stretch;border-radius:2px;background:${CAT[p.cat].c};opacity:${p.routine?.45:1}"></span><span class="t"><b>${esc(p.title)}</b><i>${p.routine?'くり返し':CAT[p.cat].n}${p.rem?' · 🔔'+remTxt(p.rem):''}</i></span></button>`).join('')||'<p class="empty">予定はありません</p>'}</div>`;
   }
   const dueT=all('task').filter(t=>t.due===sel&&!t.done);
   if(dueT.length)h+=`<div class="card"><div class="hd"><h2>この日が期限のToDo</h2></div>${dueT.map(taskRow).join('')}</div>`;
@@ -761,7 +761,7 @@ function vReview(){
       else{const cur=ser[ser.length-1].v,ago=ser[Math.max(0,ser.length-31)].v,df=cur-ago,snaps=all('bal').sort((a,b)=>a.date<b.date?1:-1);
         h+=`<div class="card"><div class="hd"><h2>預貯金の推移</h2><span>記録からの計算</span></div><div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big num">${yen(cur)}</span><span class="num" style="font-weight:700;color:${df>=0?'var(--ok)':'var(--warn)'}">30日で ${df>=0?'+':'−'}${yen(Math.abs(df))}</span></div><div class="row" style="gap:6px;margin:12px 0 4px">${[[90,'3か月'],[365,'1年']].map(([v,l])=>`<button class="btn sm ${bRange===v?'':'ghost'}" data-a="br" data-v="${v}">${l}</button>`).join('')}<span style="flex:1"></span><button class="btn sm ghost" data-a="balForm">残高を入れ直す</button></div><div class="row" style="justify-content:space-between;margin:8px 0 4px"><button class="ib" id="bprev" data-a="bpan" data-n="-1" aria-label="前の期間を見る">‹</button><span id="brange" class="num" style="font-size:13px;font-weight:700;text-align:center;line-height:1.4"></span><button class="ib" id="bnext" data-a="bpan" data-n="1" aria-label="次の期間を見る">›</button></div><svg id="bchart" style="width:100%;height:190px;display:block;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none" role="img" aria-label="預貯金の推移。左右にスワイプすると前後の期間を見られます。丸は残高を入れた日"></svg><div style="text-align:center"><button class="link" id="btoday" data-a="bpan" data-n="0" style="display:none">今日に戻る ›</button></div><p class="mute" style="margin:2px 0 0;font-size:12px">丸は残高を入れた日。ほかの日は記録から計算しています。</p>${snaps.length?`<details style="margin-top:8px"><summary style="min-height:36px;cursor:pointer;font-size:14px;font-weight:600">入れた残高（${snaps.length}件）</summary>${snaps.map(x=>`<button class="li" style="width:100%;text-align:left;min-height:44px" data-a="balForm" data-id="${esc(x.id)}"><span class="t">${jd(x.date)}</span><b class="num">${yen(x.amt)}</b></button>`).join('')}</details>`:''}</div>`}}
     h+=archHTML('money');
-    h+=`<div class="card"><div class="hd"><h2>記録</h2><button class="btn sm pri" data-a="txForm">＋ 記録</button></div><details class="fold"${txOpen?' open':''} data-fold="tx"><summary><span class="mute" style="font-size:14px">${y}年${m}月の記録 ${txs.length}件</span><span class="mute" style="font-size:13px">開く ▾</span></summary>${txs.slice(0,txLim).map(x=>`<button class="li" style="width:100%;text-align:left" data-a="txForm" data-id="${esc(x.id)}"><span class="dot" style="background:${x.type==='in'?'var(--ok)':MCOL[x.mc]||'#999'}"></span><span class="t"><b>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</b><i>${Number(x.date.slice(5,7))}/${Number(x.date.slice(8))} · ${x.type==='in'?'収入：'+esc(incName(x.mc)):MCN[x.mc]||'その他'}${x.hobby?'：'+esc(x.hobby):''}${x.type==='out'&&isFixed(x)?' · 固定費':''}</i></span><span class="num" style="font-weight:700;${x.type==='in'?'color:var(--ok)':''}">${x.type==='in'?'+':''}${yen(x.amt)}</span></button>`).join('')||'<p class="empty">まだ記録がありません</p>'}${txs.length>txLim?`<button class="btn sm ghost" style="width:100%;margin-top:8px" data-a="more" data-k="tx">さらに表示（残り${txs.length-txLim}件）</button>`:''}</details></div>`;
+    h+=`<div class="card"><div class="hd"><h2>記録</h2><button class="btn sm pri" data-a="txForm">＋ 記録</button></div><details class="fold"${txOpen?' open':''} data-fold="tx"><summary><span class="mute" style="font-size:14px">${y}年${m}月の記録 ${txs.length}件</span><span class="mute" style="font-size:13px">開く ▾</span></summary>${txs.slice(0,txLim).map(x=>`<button class="li" style="width:100%;text-align:left" data-a="txForm" data-id="${esc(x.id)}"><span class="dot" style="background:${x.type==='in'?'var(--ok)':MCOL[x.mc]||'#999'}"></span><span class="t"><b>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</b><i>${Number(x.date.slice(5,7))}/${Number(x.date.slice(8))} · ${x.type==='in'?'収入：'+esc(incName(x.mc)):MCN[x.mc]||'その他'}${x.type==='out'&&isFixed(x)?' · 固定費':''}</i></span><span class="num" style="font-weight:700;${x.type==='in'?'color:var(--ok)':''}">${x.type==='in'?'+':''}${yen(x.amt)}</span></button>`).join('')||'<p class="empty">まだ記録がありません</p>'}${txs.length>txLim?`<button class="btn sm ghost" style="width:100%;margin-top:8px" data-a="more" data-k="tx">さらに表示（残り${txs.length-txLim}件）</button>`:''}</details></div>`;
     return h;
   }
   return h;/* ここには来ない（週・月・お金のどれかになる） */
@@ -1058,7 +1058,6 @@ function open(html,submit){toastOff();pane.style.transition='';pane.style.transf
 })();
 function close(){sh.classList.remove('open');pane.innerHTML='';onSubmit=null}
 const catChips=(name,cur)=>`<div class="chips g" role="radiogroup">${CATS.map(([k,n])=>`<button type="button" class="chip ${k===cur?'on':''}" data-chip="${name}" data-v="${k}" role="radio" aria-checked="${k===cur}">${cdot(k)}${n}</button>`).join('')}</div><input type="hidden" name="${name}" value="${cur}">`;
-const hobbySel=(cur,show,cost)=>`<div data-hob style="display:${show?'block':'none'}"><input type="hidden" name="hobby" value="${esc(cur||'')}">${cost!==undefined?`<label class="f">この時に使ったお金（任意・家計簿にも入ります）</label><input class="in num" name="cost" inputmode="numeric" value="${cost||''}" placeholder="例：2400">`:''}</div>`;
 const fd=f=>Object.fromEntries(new FormData(f));
 /* 金額の入力：全角は半角に直す。「,」「¥」「円」と空白は読みとばす */
 const yenStr=v=>String(v??'').replace(/[０-９．，－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[ー−‐]/g,'-').replace(/[\s,¥￥円]/g,'');
@@ -1066,18 +1065,12 @@ const yenNum=v=>Number(yenStr(v).replace(/[^0-9]/g,''))||0;
 /* 金額として読めないときのエラー文（読めるときは空） */
 const yenErr=v=>{const t=yenStr(v);return t.includes('.')?'小数は入れられません':t.includes('-')?'マイナスは入れられません':/[^0-9]/.test(t)?'金額を確認してください':''};
 function timeFields(d,s,e){return `<label class="f">日付</label><input class="in" type="date" name="date" value="${d}" required><div class="two"><div><label class="f">開始</label><input class="in" type="time" name="s" value="${hm(s)}" required></div><div><label class="f">終了</label><input class="in" type="time" name="e" value="${hm(e)}" required></div></div><p class="hint">終了が開始より前なら翌日の時刻になります。</p>`}
-function recentActs(){const seen=new Set(),out=[];for(const e of all('entry').sort((a,b)=>b.a-a.a)){if(e.cat==='free'||!e.title||String(e.planId||'').startsWith('r:'))continue;const k=e.title+'|'+e.cat+'|'+(e.hobby||'');if(seen.has(k))continue;seen.add(k);out.push({title:e.title,cat:e.cat,hobby:e.hobby||''});if(out.length>=6)break}return out}
-function recentTx(){const seen=new Set(),out=[];for(const x of all('tx').filter(x=>x.type==='out').sort((a,b)=>a.date<b.date?1:-1)){const k=(x.memo||'')+'|'+x.mc+'|'+x.amt;if(seen.has(k))continue;seen.add(k);out.push({memo:x.memo||'',mc:x.mc,amt:x.amt,hobby:x.hobby||''});if(out.length>=6)break}return out}
+function recentActs(){const seen=new Set(),out=[];for(const e of all('entry').sort((a,b)=>b.a-a.a)){if(e.cat==='free'||!e.title||String(e.planId||'').startsWith('r:'))continue;const k=e.title+'|'+e.cat;if(seen.has(k))continue;seen.add(k);out.push({title:e.title,cat:e.cat});if(out.length>=6)break}return out}
+function recentTx(){const seen=new Set(),out=[];for(const x of all('tx').filter(x=>x.type==='out').sort((a,b)=>a.date<b.date?1:-1)){const k=(x.memo||'')+'|'+x.mc+'|'+x.amt;if(seen.has(k))continue;seen.add(k);out.push({memo:x.memo||'',mc:x.mc,amt:x.amt});if(out.length>=6)break}return out}
 function recentChips(kind,label='最近の記録から（タップで入力）'){/* label：見出しの言葉（お金の「詳しく」の中では短く） */const l=kind==='act'?recentActs():recentTx();fx=l;if(!l.length)return'';return `<label class="f">${label}</label><div class="chips x">${l.map((r,i)=>`<button type="button" class="chip" data-fill="${kind}" data-i="${i}">${kind==='act'?cdot(r.cat)+esc(r.title):esc(r.memo||MCN[r.mc])+' <span class="num">'+yen(r.amt)+'</span>'}</button>`).join('')}</div>`}
 function syncRep(f,v){const box=f.querySelector('[data-repdays]'),td=f.querySelector('[data-todo]');if(!box)return;box.style.display=v==='none'?'none':'block';if(td)td.style.display=v==='none'?'':'none';
   const wd=wday(f.elements.date.value||today()),on=v==='daily'?[0,1,2,3,4,5,6]:v==='weekday'?[1,2,3,4,5]:v==='weekly'?[wd]:[];for(let i=0;i<7;i++)f.elements['d'+i].checked=on.includes(i)}
 function setChip(f,name,v){f.querySelectorAll(`[data-chip="${name}"]`).forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});if(f.elements[name])f.elements[name].value=v}
-function syncHob(f){const hb=f.querySelector('[data-hob]');if(!hb)return;const t=f.elements.type?f.elements.type.value:'out';hb.style.display=t==='out'&&((f.elements.cat&&f.elements.cat.value==='hobby')||(f.elements.mc&&!f.elements.cat&&f.elements.mc.value==='hobby'))?'block':'none'}
-function saveCost(en,cost){
-  const linked=all('tx').find(x=>x.entryId===en.id);
-  if(cost>0&&en.cat==='hobby')put({...(linked||{id:uid(),kind:'tx',type:'out',mc:'hobby',fixed:false}),amt:cost,hobby:en.hobby||'',memo:en.title||en.hobby||'趣味',date:absDate(en.a),entryId:en.id});
-  else if(linked)del(linked.id);
-}
 
 /* 予定の通知：rem = null | {m:何分前} | {at:'HH:MM', d:0(当日) or -1(前日)} */
 const REMS=[['none','なし'],['0','開始時刻'],['5','5分前'],['10','10分前'],['30','30分前'],['60','1時間前'],['1440','1日前'],['at','時刻を指定']];
@@ -1148,13 +1141,13 @@ function setupForm(edit){
     });
     if(edit){settings();toast('生活リズムを変えました（今日から反映）')}else{close();toast('準備ができました。今日から記録していきましょう')}})}
 function planForm(p,d){
-  const ed=!!p;p=p||{title:'',cat:'other',date:d||sel,s:Math.ceil((nowAbs()%1440+30)/30)*30%1440,e:0,hobby:''};if(!ed)p.e=(p.s+60)%1440;
+  const ed=!!p;p=p||{title:'',cat:'other',date:d||sel,s:Math.ceil((nowAbs()%1440+30)/30)*30%1440,e:0};if(!ed)p.e=(p.s+60)%1440;
   open(`<h2>${ed?'予定を編集':'予定を追加'}</h2><form data-f="plan"><label class="f">予定の名前</label><input class="in" name="title" value="${esc(p.title)}" required placeholder="例：ジム、資格勉強"><div class="pt"><label class="pt-row"><span>終日</span><span class="sw"><input type="checkbox" name="allday" ${p.allday?'checked':''} role="switch"><i></i></span></label>
 <div class="pt-row"><span>開始</span><span class="pt-in"><input class="in" type="date" name="date" value="${p.date}" required aria-label="開始日"><input class="in" type="time" name="s" value="${hm(p.s)}" data-times aria-label="開始時刻"></span></div>
 <div class="pt-row"><span>終了</span><span class="pt-in"><input class="in" type="date" name="end" value="${p.end||(p.e<=p.s&&!p.allday?addD(p.date,1):p.date)}" aria-label="終了日"><input class="in" type="time" name="e" value="${hm(p.e)}" data-times aria-label="終了時刻"></span></div></div>
-<div class="chips x" data-times style="margin-top:8px" aria-label="長さ">${[[30,'30分'],[60,'1時間'],[90,'1時間半'],[120,'2時間'],[180,'3時間']].map(([m,l])=>`<button type="button" class="chip" data-dur="${m}">${l}</button>`).join('')}</div><p class="hint">24時間以上の予定（旅行など）はカレンダーに帯で出ます。</p><label class="f">カテゴリ</label>${catChips('cat',p.cat)}${hobbySel(p.hobby,p.cat==='hobby')}<details class="more"${ed&&p.rem?' open':''}><summary><span>詳しく設定</span><small>${[ed?'':'くり返し',p.rem?'通知 '+remTxt(p.rem):'通知',onCal(ed?p:{cat:p.cat})?'カレンダーに表示':'カレンダーに出さない',ed?'':'ToDo'].filter(Boolean).join('・')}</small></summary>${ed?'':`<label class="f">くり返し</label><div class="chips x" role="radiogroup">${[['none','しない'],['daily','毎日'],['weekday','平日'],['weekly','毎週']].map(([k,n])=>`<button type="button" class="chip ${k==='none'?'on':''}" data-chip="rep" data-v="${k}">${n}</button>`).join('')}</div><input type="hidden" name="rep" value="none"><div data-repdays style="display:none;margin-top:8px"><div class="chips d">${[...WD].map((w,i)=>`<label class="chip"><input type="checkbox" name="d${i}"> ${w}</label>`).join('')}</div></div>`}${remUI(ed?p.rem:null)}<label class="row" style="margin-top:14px;min-height:44px"><input type="checkbox" name="cal" ${onCal(ed?p:{cat:p.cat})?'checked':''} style="width:22px;height:22px"> 月のカレンダーに表示する</label>${ed?'':`<label class="row" style="min-height:44px" data-todo><input type="checkbox" name="todo" style="width:22px;height:22px"> ToDoにも追加する</label>`}</details><div class="err" id="err"></div><div class="acts"><button class="btn pri">保存</button>${ed?`<button type="button" class="btn ghost" data-a="delAsk" data-id="${esc(p.id)}">削除</button>`:''}<button type="button" class="btn ghost" data-a="close">閉じる</button></div></form>`,
+<div class="chips x" data-times style="margin-top:8px" aria-label="長さ">${[[30,'30分'],[60,'1時間'],[90,'1時間半'],[120,'2時間'],[180,'3時間']].map(([m,l])=>`<button type="button" class="chip" data-dur="${m}">${l}</button>`).join('')}</div><p class="hint">24時間以上の予定（旅行など）はカレンダーに帯で出ます。</p><label class="f">カテゴリ</label>${catChips('cat',p.cat)}<details class="more"${ed&&p.rem?' open':''}><summary><span>詳しく設定</span><small>${[ed?'':'くり返し',p.rem?'通知 '+remTxt(p.rem):'通知',onCal(ed?p:{cat:p.cat})?'カレンダーに表示':'カレンダーに出さない',ed?'':'ToDo'].filter(Boolean).join('・')}</small></summary>${ed?'':`<label class="f">くり返し</label><div class="chips x" role="radiogroup">${[['none','しない'],['daily','毎日'],['weekday','平日'],['weekly','毎週']].map(([k,n])=>`<button type="button" class="chip ${k==='none'?'on':''}" data-chip="rep" data-v="${k}">${n}</button>`).join('')}</div><input type="hidden" name="rep" value="none"><div data-repdays style="display:none;margin-top:8px"><div class="chips d">${[...WD].map((w,i)=>`<label class="chip"><input type="checkbox" name="d${i}"> ${w}</label>`).join('')}</div></div>`}${remUI(ed?p.rem:null)}<label class="row" style="margin-top:14px;min-height:44px"><input type="checkbox" name="cal" ${onCal(ed?p:{cat:p.cat})?'checked':''} style="width:22px;height:22px"> 月のカレンダーに表示する</label>${ed?'':`<label class="row" style="min-height:44px" data-todo><input type="checkbox" name="todo" style="width:22px;height:22px"> ToDoにも追加する</label>`}</details><div class="err" id="err"></div><div class="acts"><button class="btn pri">保存</button>${ed?`<button type="button" class="btn ghost" data-a="delAsk" data-id="${esc(p.id)}">削除</button>`:''}<button type="button" class="btn ghost" data-a="close">閉じる</button></div></form>`,
   v=>{
-    const o={...(ed?items.get(p.id):{}),id:ed?p.id:uid(),kind:'plan',title:v.title.trim(),date:v.date,s:toMin(v.s),e:toMin(v.e),cat:v.cat,hobby:v.cat==='hobby'?v.hobby:'',cal:v.cal==='on',rem:parseRem(v)};
+    const o={...(ed?items.get(p.id):{}),id:ed?p.id:uid(),kind:'plan',title:v.title.trim(),date:v.date,s:toMin(v.s),e:toMin(v.e),cat:v.cat,cal:v.cal==='on',rem:parseRem(v)};
     const endD=v.end||v.date;if(endD<o.date)return'終了日が開始日より前です';
     if(v.allday==='on'){o.allday=true;o.end=endD;o.s=0;o.e=0}
     else{delete o.allday;const m=(dn(endD)-dn(o.date))*1440+o.e-o.s;if(m<=0&&endD!==o.date)return'終了が開始より前です';if(m===0)return'開始と終了が同じです';
@@ -1175,20 +1168,18 @@ function actForm(e,msg,opt={}){
   const ed=!!(e&&e.id&&items.get(e.id)),n=nowAbs();
   let mode=ed||e||opt.mode==='past'?'past':(items.get('timer')?'past':'now');
   e=e||{a:n-60,b:n,cat:opt.cat||'other',title:''};
-  const linked=ed?all('tx').find(x=>x.entryId===e.id):null,cost=linked?linked.amt:(e.cost||'');
   const seg=ed||opt.lock?'':`<div class="seg"><button type="button" class="${mode==='now'?'on':''}" data-a="actMode" data-v="now">今から始める</button><button type="button" class="${mode==='past'?'on':''}" data-a="actMode" data-v="past">あとから記録</button></div>`;
-  open(`<h2>${ed?'記録を編集':'活動を記録'}</h2>${seg}${msg?`<p class="err" style="margin-top:0">${esc(msg)}</p>`:''}<form data-f="act">${ed?'':recentChips('act')}<label class="f">していること</label><input class="in" name="title" value="${esc(e.title||'')}" placeholder="例：読書、散歩、ゲーム">${mode==='past'&&!ed&&!opt.lock?quickSpan():''}${mode==='past'?timeFields(absDate(e.a),e.a%1440,e.b%1440):''}<label class="f">カテゴリ</label>${catChips('cat',e.cat==='free'?'other':e.cat)}${hobbySel(e.hobby,e.cat==='hobby',cost)}<div class="err" id="err"></div><div class="acts"><button class="btn pri">${mode==='now'?'開始':'保存'}</button><button type="button" class="btn ghost" data-a="${ed?'delAsk':'close'}" ${ed?`data-id="${esc(e.id)}"`:''}>${ed?'削除':'閉じる'}</button></div></form>`,
+  open(`<h2>${ed?'記録を編集':'活動を記録'}</h2>${seg}${msg?`<p class="err" style="margin-top:0">${esc(msg)}</p>`:''}<form data-f="act">${ed?'':recentChips('act')}<label class="f">していること</label><input class="in" name="title" value="${esc(e.title||'')}" placeholder="例：読書、散歩、ゲーム">${mode==='past'&&!ed&&!opt.lock?quickSpan():''}${mode==='past'?timeFields(absDate(e.a),e.a%1440,e.b%1440):''}<label class="f">カテゴリ</label>${catChips('cat',e.cat==='free'?'other':e.cat)}<div class="err" id="err"></div><div class="acts"><button class="btn pri">${mode==='now'?'開始':'保存'}</button><button type="button" class="btn ghost" data-a="${ed?'delAsk':'close'}" ${ed?`data-id="${esc(e.id)}"`:''}>${ed?'削除':'閉じる'}</button></div></form>`,
   (v,force)=>{
-    const c=v.cat==='hobby'?yenNum(v.cost):0,hob=v.cat==='hobby'?v.hobby:'';
     if(mode==='now'){
       if(items.get('timer'))return'すでに計測中の活動があります。先に止めてください。';
-      put({id:'timer',kind:'timer',a:nowAbs(),cat:v.cat,title:v.title.trim(),hobby:hob,cost:c});close();tab='today';render();toast('計測を始めました');return;
+      put({id:'timer',kind:'timer',a:nowAbs(),cat:v.cat,title:v.title.trim()});close();tab='today';render();toast('計測を始めました');return;
     }
     const base=dn(v.date)*1440,s=toMin(v.s);let en=toMin(v.e);if(en===s)return'開始と終了が同じ時刻です。';if(en<s)en+=1440;
-    const o={id:ed?e.id:uid(),kind:'entry',a:base+s,b:base+en,cat:v.cat,title:v.title.trim(),hobby:hob,planId:e.planId||null};
+    const o={...(ed&&e.hobby?{hobby:e.hobby}:{})/* 古いデータの趣味の名前は消さずに残す（使わない） */,id:ed?e.id:uid(),kind:'entry',a:base+s,b:base+en,cat:v.cat,title:v.title.trim(),planId:e.planId||null};
     if(o.a>=nowAbs())return'まだ来ていない時間は記録できません。予定として追加してください。';
     if(o.b>nowAbs())o.b=nowAbs();
-    const t=track(()=>{const ov=saveEntry(o,force);if(ov)return ov;saveCost(o,c);if(opt.onSaved)opt.onSaved(o)});
+    const t=track(()=>{const ov=saveEntry(o,force);if(ov)return ov;if(opt.onSaved)opt.onSaved(o)});
     if(t.r)return{ov:`${t.r.map(x=>esc(x.title||CAT[x.cat].n)+'（'+hm(x.a)+'–'+hm(x.b)+'）').join('、')} と重なっています。`};
     close();toast(ed?'記録を直しました':'記録しました',t.undo);
   });
@@ -1210,19 +1201,19 @@ function topMc(){const since=addD(today(),-60),c={};for(const x of all('tx'))if(
 /* お金の記録：金額 → 使いみち → 保存 を上に。固定費・払い方・メモ・日付は「詳しく」にたたむ */
 function txForm(x){
   const ed=!!x,top=topMc(),mc0=top.find(k=>!FIXDEF.includes(k))||'food';/* 初めに選ぶのは固定費でない使いみち（家賃などが勝手に付かないように） */
-  x=x||{type:'out',amt:'',mc:mc0,memo:'',date:today(),hobby:''};
+  x=x||{type:'out',amt:'',mc:mc0,memo:'',date:today()};
   const il=incList(),fixed=isFixed(x),omc=x.type==='out'?x.mc:mc0,imc=x.type==='in'&&(il.some(([k])=>k===x.mc)||String(x.mc||'').startsWith('inc_'))?x.mc:'salary';
   const vis=top.concat(top.includes(omc)?[]:[omc]),order=vis.concat(MC.map(([k])=>k).filter(k=>!vis.includes(k)));
   const moreOpen=ed&&(!!x.memo||!!x.card||x.date!==today()||(x.type==='out'&&fixed!==FIXDEF.includes(x.mc)));/* 直すときは入っている値を隠さない */
   open(`<h2>${ed?'お金の記録を編集':'お金を記録'}</h2><form data-f="tx"><div class="seg" style="margin:0"><button type="button" class="${x.type==='out'?'on':''}" data-type="out">支出</button><button type="button" class="${x.type==='in'?'on':''}" data-type="in">収入</button></div><input type="hidden" name="type" value="${x.type}"><div class="yen" style="margin-top:12px"><input class="in num" name="amt" inputmode="numeric" value="${x.amt}" placeholder="0" required aria-label="金額（円）" style="font-size:26px;font-weight:800;min-height:56px"></div>`
   +`<div data-out style="display:${x.type==='out'?'block':'none'};margin-top:10px"><div class="chips g" data-mcs style="grid-template-columns:repeat(4,minmax(0,1fr))${vis.length>4?'':' 36px'}">${order.map((k,i)=>`<button type="button" class="chip ${k===omc?'on':''}" data-chip="mc" data-v="${k}"${i<vis.length?'':' hidden'}>${MCN[k]}</button>${i===vis.length-1?'<button type="button" class="chip" data-a="mcAll" aria-label="ほかの使いみち">…</button>':''}`).join('')}</div></div>`
-  +`<div data-in style="display:${x.type==='in'?'block':'none'};margin-top:10px"><div class="chips g">${il.map(([k,n])=>`<button type="button" class="chip ${k===imc?'on':''}" data-chip="mci" data-v="${esc(k)}">${esc(n)}</button>`).join('')}<button type="button" class="chip" data-a="incAdd" aria-label="名前を書いて追加">＋</button></div><div data-incnew hidden><input class="in" name="incNew" maxlength="12" placeholder="例：賞与" aria-label="収入の名前" style="margin-top:8px"></div></div><input type="hidden" name="mc" value="${omc}"><input type="hidden" name="mci" value="${imc}">${hobbySel(x.hobby,x.type==='out'&&x.mc==='hobby')}`
+  +`<div data-in style="display:${x.type==='in'?'block':'none'};margin-top:10px"><div class="chips g">${il.map(([k,n])=>`<button type="button" class="chip ${k===imc?'on':''}" data-chip="mci" data-v="${esc(k)}">${esc(n)}</button>`).join('')}<button type="button" class="chip" data-a="incAdd" aria-label="名前を書いて追加">＋</button></div><div data-incnew hidden><input class="in" name="incNew" maxlength="12" placeholder="例：賞与" aria-label="収入の名前" style="margin-top:8px"></div></div><input type="hidden" name="mc" value="${omc}"><input type="hidden" name="mci" value="${imc}">`
   +`<div class="err" id="err"></div><div class="acts" style="margin-top:12px"><button class="btn pri">保存</button>${ed?`<button type="button" class="btn ghost" data-a="delAsk" data-id="${esc(x.id)}">削除</button>`:''}</div>`
   +`<details class="more"${moreOpen?' open':''}><summary><span>詳しく</span><small>固定費・払い方・メモ・日付</small></summary>${ed?'':`<div data-out style="display:${x.type==='out'?'block':'none'}">${recentChips('tx','最近')}</div>`}<div data-out style="display:${x.type==='out'?'block':'none'}"><label class="row" style="margin-top:12px;min-height:44px"><input type="checkbox" name="fixed" ${fixed?'checked':''} style="width:22px;height:22px"> 固定費（毎月ほぼ決まった支出）</label><label class="f">払い方</label><div class="chips" role="radiogroup">${[['','現金・口座'],['card','カード']].map(([k,n])=>`<button type="button" class="chip ${(x.card?'card':'')===k?'on':''}" data-chip="pay" data-v="${k}">${n}</button>`).join('')}</div><input type="hidden" name="pay" value="${x.card?'card':''}"><p class="hint">カードは引き落とし日（${S().cardDay||27}日）に残高が減ります。</p></div><label class="f">メモ</label><input class="in" name="memo" value="${esc(x.memo)}" placeholder="例：昼食、ゴルフ練習場"><label class="f">日付</label><input class="in" type="date" name="date" value="${x.date}" required></details><div class="acts"><button type="button" class="btn ghost" data-a="close">閉じる</button></div></form>`,
   v=>{const amt=yenNum(v.amt),ye=yenErr(v.amt);if(ye)return ye;if(!amt)return'金額を入れてください';if(amt>1e9)return'金額を確認してください';const out=v.type==='out';let mci=v.mci||'salary',ni=null;
     if(!out){/* 収入：名前を書いたら、同じ名前があればそれ、なければ新しい種類として設定に足す */const nn=String(v.incNew||'').trim();if(nn){const ex=incList().find(([,n])=>n===nn);if(ex)mci=ex[0];else{mci='inc_'+uid();ni={k:mci,n:nn}}}else if(!v.mci)return'名前を入れてください'}
     batch(()=>{if(ni){const st=items.get('settings')||{};put({...st,id:'settings',kind:'settings',incs:[...(Array.isArray(st.incs)?st.incs:[]),ni]})}
-    put({...(ed?x:{}),id:ed?x.id:uid(),kind:'tx',type:v.type,amt,mc:out?v.mc:mci,fixed:out&&v.fixed==='on',card:out&&v.pay==='card',memo:v.memo.trim(),date:v.date,hobby:out&&v.mc==='hobby'?v.hobby:''})});close();toast('記録しました')});
+    put({...(ed?x:{}),id:ed?x.id:uid(),kind:'tx',type:v.type,amt,mc:out?v.mc:mci,fixed:out&&v.fixed==='on',card:out&&v.pay==='card',memo:v.memo.trim(),date:v.date})});/* 古いデータの趣味の名前（hobby）は ...x で残る */close();toast('記録しました')});
   const a=pane.querySelector('[name=amt]');if(a&&!ed)a.focus();/* 開いたらすぐ金額を入れられるように（iPhoneは操作の中で呼ぶ必要あり） */
 }
 function weightForm(w){
@@ -1295,7 +1286,7 @@ const VAL={
   skip:o=>isS(o.planId),rskip:o=>isS(o.recId),
   bal:o=>isD(o.date)&&isN(o.amt,-1e10,1e11)&&o.id==='bal:'+o.date,
   rec:o=>isS(o.title)&&isN(o.amt,1,1e9)&&isN(o.day,1,31)&&(o.type==='in'||o.type==='out'),
-  settings:o=>o.id==='settings'&&(o.rest==null||isN(o.rest,10,900))&&(o.goalKg==null||isN(o.goalKg,20,300))&&(o.goalBy==null||isD(o.goalBy))&&(o.budget==null||isN(o.budget,0,1e10))&&(o.hobbies==null||Array.isArray(o.hobbies))
+  settings:o=>o.id==='settings'&&(o.rest==null||isN(o.rest,10,900))&&(o.goalKg==null||isN(o.goalKg,20,300))&&(o.goalBy==null||isD(o.goalBy))&&(o.budget==null||isN(o.budget,0,1e10))
 };
 function checkBackup(txt){
   let d;try{d=JSON.parse(txt)}catch(e){return{err:'読み込めない形式です（JSONではありません）'}}
@@ -1325,7 +1316,7 @@ const act={
   pendSheet:()=>{const pd=pendDays(today());if(!pd.length)return;open(`<h2>未確認の予定</h2>${pd.map(x=>`<div class="row" style="gap:8px;min-height:52px;border-top:1px solid var(--ln)"><span style="flex:1"><b>${jd(x.d)}</b> <span class="mute num">${x.n}件</span></span><button class="btn sm ghost" data-a="goDay" data-d="${x.d}">見る</button><button class="btn sm pri" data-a="confirmAll" data-d="${x.d}">予定どおり</button></div>`).join('')}<div class="acts"><button class="btn pri" data-a="confirmDays">すべて予定どおりにする</button></div>`)},
   confirmDays:()=>{const pd=pendDays(today());let n=0,k=0;const t=track(()=>batch(()=>{for(const x of pd)for(const p of x.ps){if(confirmPlan(p.id,true,true))n++;else k++}}));close();if(n||k)toast((n?n+'件を予定どおりにしました':'')+(k?(n?'。':'')+k+'件はほかの記録と重なるため残しました':''),n?t.undo:null);render()},
   confirmAll:d=>{const ps=pending(d.d);let n=0;const t=track(()=>batch(()=>{for(const p of ps){if(confirmPlan(p.id,true))n++;else break}}));if(n)toast(n+'件を予定どおりにしました',t.undo)},
-  fix:d=>{const p=findPlan(d.id);if(!p)return;const e=entryFor(p.id);entryForm(e||{kind:'entry',a:p.a,b:Math.min(p.b,nowAbs()),cat:p.cat,title:p.title,hobby:p.hobby,planId:p.id},null,{lock:true})},
+  fix:d=>{const p=findPlan(d.id);if(!p)return;const e=entryFor(p.id);entryForm(e||{kind:'entry',a:p.a,b:Math.min(p.b,nowAbs()),cat:p.cat,title:p.title,planId:p.id},null,{lock:true})},
   skip:d=>{put({id:'skip:'+d.id,kind:'skip',planId:d.id});toast('「しなかった」にしました',()=>del('skip:'+d.id))},
   toggleTask:d=>{const t=items.get(d.id);if(!t)return;const done=!t.done;put({...t,done,doneAt:done?Date.now():null});if(done&&t.planId){const p=findPlan(t.planId);if(p&&p.b<=nowAbs()&&status(p)==='open')confirmPlan(p.id)}},
   fillGap:d=>{const a=Number(d.a1),b=Number(d.b1),pl=flat(planList(absDate(a))).find(p=>p.a<b&&p.b>a);entryForm({kind:'entry',a,b,cat:pl?pl.cat:'other',title:pl?pl.src.title:''},null,{lock:true})},
@@ -1363,10 +1354,10 @@ const act={
   calToday:()=>{sel=today();calM=sel.slice(0,7);render()},
   more:d=>{if(d.k==='tx')txLim+=40;else if(d.k==='wo')woLim+=10;else wLim+=30;render()},
   stopTimer:()=>{const t=items.get('timer');if(!t)return;const n=nowAbs();if(n-t.a<1){del('timer');toast('1分未満なので記録しませんでした',()=>put(t));return}
-    const o={id:uid(),kind:'entry',a:t.a,b:n,cat:t.cat,title:t.title,hobby:t.hobby||''};
-    if(n-t.a>=240){entryForm({...o,cost:t.cost},dur(n-t.a)+'計測していました。止め忘れなら、終了時刻を直してから保存してください。保存するまで計測中のままです。',{lock:true,onSaved:()=>del('timer')});return}
-    const tr=track(()=>{const ov=saveEntry(o,false);if(ov)return ov;saveCost(o,t.cost||0);del('timer')});
-    if(tr.r){entryForm({...o,cost:t.cost},'ほかの記録と重なっています。時間を直すか、重なりを上書きしてください。保存するまで計測中の記録は消えません。',{lock:true,onSaved:()=>del('timer')});return}
+    const o={id:uid(),kind:'entry',a:t.a,b:n,cat:t.cat,title:t.title};
+    if(n-t.a>=240){entryForm(o,dur(n-t.a)+'計測していました。止め忘れなら、終了時刻を直してから保存してください。保存するまで計測中のままです。',{lock:true,onSaved:()=>del('timer')});return}
+    const tr=track(()=>{const ov=saveEntry(o,false);if(ov)return ov;del('timer')});
+    if(tr.r){entryForm(o,'ほかの記録と重なっています。時間を直すか、重なりを上書きしてください。保存するまで計測中の記録は消えません。',{lock:true,onSaved:()=>del('timer')});return}
     toast(dur(n-t.a)+'を記録しました',tr.undo)},
   cancelTimer:()=>{const t=items.get('timer');del('timer');toast('計測を取り消しました',()=>put(t))},
   wr:d=>{wRange=Number(d.v);wOff=0;render()},wpan:d=>{const n=Number(d.n);wOff=n===0?0:wOff-n*Math.max(7,Math.round(wRange/3));drawWeight()},
@@ -1400,7 +1391,7 @@ const act={
     put({id:wid,kind:'wo',date:d,ex});del('session');
     const vol=ex.reduce((t,e)=>t+e.sets.reduce((u,x)=>u+x.kg*x.r,0),0),sets=ex.reduce((t,e)=>t+e.sets.length,0);
     const gp=planList(d).find(p=>p.cat==='move'&&!p.routine&&p.a<n&&p.b>s.a-60&&status(p)==='open');
-    const o={id:uid(),kind:'entry',a:s.a,b:n,cat:'move',title:gp?gp.title:'ジム',hobby:'',planId:gp?gp.id:null};
+    const o={id:uid(),kind:'entry',a:s.a,b:n,cat:'move',title:gp?gp.title:'ジム',planId:gp?gp.id:null};
     const ov=n-s.a>=5?saveEntry(o,false):null;
     const sum=`<div class="grid3"><div><small>時間</small><b class="num">${dur(n-s.a)}</b></div><div><small>セット</small><b class="num">${sets}</b></div><div><small>総重量</small><b class="num">${Math.round(vol).toLocaleString('ja-JP')}kg</b></div></div>${prs.length?`<p style="margin:14px 0 0"><b style="color:var(--acc)">自己ベスト更新</b>　${prs.map(esc).join('、')}</p>`:''}`;
     if(ov){entryForm(o,'トレーニング内容は保存しました。ジムの時間がほかの記録と重なっています。時間を直すか上書きしてください。閉じた場合、時間は記録されません（あとで「活動」から入れられます）。',{lock:true});return}
@@ -1416,13 +1407,13 @@ const act={
   routineEnd:d=>{const r=items.get(d.id);if(!r)return;const T=today();if(!r.from||r.from<T)put({...r,until:addD(T,-1)});else del(r.id);settings();toast('くり返しをやめました（過去の日はそのまま）')},
   recDel:d=>{const r=items.get(d.id);del(d.id);settings();if(r)toast('「'+r.title+'」を削除しました（記録済みのお金は残ります）',()=>{put(r);settings()})},
   recEdit:d=>{const r=items.get(d.id);if(r)recForm(r)},
-  quickTx:d=>{const x=qtx[Number(d.i)];if(!x)return;const id=uid();put({id,kind:'tx',type:'out',amt:x.amt,mc:x.mc,fixed:!!x.fixed,memo:x.memo||'',date:today(),hobby:x.hobby||''});toast('「'+(x.memo||MCN[x.mc])+' '+yen(x.amt)+'」を記録しました',()=>del(id))},
-  recDo:d=>{const r=items.get(d.id);if(!r)return;const[y,m]=d.m.split('-').map(Number),day=Math.min(r.day,new Date(y,m,0).getDate());const id=uid();put({id,kind:'tx',type:r.type,amt:r.amt,mc:r.mc,fixed:!!r.fixed,memo:r.title,date:d.m+'-'+pad(day),recId:r.id,hobby:''});toast('「'+r.title+'」を記録しました',()=>del(id))},
+  quickTx:d=>{const x=qtx[Number(d.i)];if(!x)return;const id=uid();put({id,kind:'tx',type:'out',amt:x.amt,mc:x.mc,fixed:!!x.fixed,memo:x.memo||'',date:today()});toast('「'+(x.memo||MCN[x.mc])+' '+yen(x.amt)+'」を記録しました',()=>del(id))},
+  recDo:d=>{const r=items.get(d.id);if(!r)return;const[y,m]=d.m.split('-').map(Number),day=Math.min(r.day,new Date(y,m,0).getDate());const id=uid();put({id,kind:'tx',type:r.type,amt:r.amt,mc:r.mc,fixed:!!r.fixed,memo:r.title,date:d.m+'-'+pad(day),recId:r.id});toast('「'+r.title+'」を記録しました',()=>del(id))},
   recSkip:d=>{const id='rskip:'+d.id+':'+d.m;put({id,kind:'rskip',recId:d.id,m:d.m});toast('今月はなしにしました',()=>del(id))},
   startReal:()=>{open(`<h2>自分の記録を始める</h2><p>サンプルを消して、空の状態から始めます。睡眠・朝食・仕事・夕食のくり返しの予定を最初に入れておきます（設定で変更できます）。</p><div class="acts"><button class="btn pri" data-a="startRealYes">始める</button><button class="btn ghost" data-a="close">もう少し試す</button></div>`)},
   startRealYes:()=>{sample=false;items=new Map();close();const T=today();
     [['sleep','睡眠','23:30','07:00',[0,1,2,3,4,5,6]],['life','朝食・身支度','07:00','07:45',[0,1,2,3,4,5,6]],['work','仕事','09:00','18:00',[1,2,3,4,5]],['life','夕食','19:30','20:30',[0,1,2,3,4,5,6]]].forEach(([cat,title,s,e,days])=>put({id:uid(),kind:'routine',cat,title,s:toMin(s),e:toMin(e),days,from:T}));
-    put({id:'settings',kind:'settings',budget:0/* 予算は本人が決めるまでなし */,hobbies:['ゴルフ','読書','ゲーム'],startAt:nowAbs()});/* 始めた時刻（ここでだけ書く） */tab='today';render();setupForm()},
+    put({id:'settings',kind:'settings',budget:0/* 予算は本人が決めるまでなし */,startAt:nowAbs()});/* 始めた時刻（ここでだけ書く） */tab='today';render();setupForm()},
   exportData:async()=>{const markBackup=()=>{if(!sample)put({...(items.get('settings')||{id:'settings',kind:'settings'}),lastBackup:Date.now()})};
     const txt=JSON.stringify({app:'LIFELENS',v:1,exportedAt:new Date().toISOString(),items:[...items.values()]});
     try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:'LIFELENS-backup-'+today()+'.json',data:txt});markBackup();toast('バックアップを保存しました');return}}catch(e){}
@@ -1442,16 +1433,16 @@ const act={
 function onClick(e){
   const t=e.target.closest('[data-a],[data-tab],[data-chip],[data-type],[data-step],[data-fill],[data-due],[data-span],[data-dur]');if(!t)return;
   const f=t.closest('form');
-  if(t.dataset.chip){const nm=t.dataset.chip;setChip(f,nm,t.dataset.v);if(nm==='rep'){syncRep(f,t.dataset.v);return}if(nm==='mode'){const m=t.dataset.v;if(m==='auto')delete document.documentElement.dataset.mode;else document.documentElement.dataset.mode=m;return}if(nm==='rem'){const at=f.querySelector('[data-remat]');if(at)at.style.display=t.dataset.v==='at'?'flex':'none';return}if(nm==='mci'){const w=f.querySelector('[data-incnew]'),ad=f.querySelector('[data-a=incAdd]');if(w){w.hidden=true;f.elements.incNew.value=''}if(ad)ad.classList.remove('on')}if(nm==='mc'&&f.elements.fixed)f.elements.fixed.checked=FIXDEF.includes(t.dataset.v);syncHob(f);return}
-  if(t.dataset.type){f.elements.type.value=t.dataset.type;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));f.querySelectorAll('[data-out]').forEach(x=>x.style.display=t.dataset.type==='out'?'block':'none');f.querySelectorAll('[data-in]').forEach(x=>x.style.display=t.dataset.type==='in'?'block':'none');syncHob(f);return}
+  if(t.dataset.chip){const nm=t.dataset.chip;setChip(f,nm,t.dataset.v);if(nm==='rep'){syncRep(f,t.dataset.v);return}if(nm==='mode'){const m=t.dataset.v;if(m==='auto')delete document.documentElement.dataset.mode;else document.documentElement.dataset.mode=m;return}if(nm==='rem'){const at=f.querySelector('[data-remat]');if(at)at.style.display=t.dataset.v==='at'?'flex':'none';return}if(nm==='mci'){const w=f.querySelector('[data-incnew]'),ad=f.querySelector('[data-a=incAdd]');if(w){w.hidden=true;f.elements.incNew.value=''}if(ad)ad.classList.remove('on')}if(nm==='mc'&&f.elements.fixed)f.elements.fixed.checked=FIXDEF.includes(t.dataset.v);return}
+  if(t.dataset.type){f.elements.type.value=t.dataset.type;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));f.querySelectorAll('[data-out]').forEach(x=>x.style.display=t.dataset.type==='out'?'block':'none');f.querySelectorAll('[data-in]').forEach(x=>x.style.display=t.dataset.type==='in'?'block':'none');return}
   if(t.dataset.step){const i=f.elements.kg;const v=Number(String(i.value).replace(',','.'))||0;i.value=(Math.round((v+Number(t.dataset.step))*10)/10).toFixed(1);return}
   if(t.dataset.span){const a=Number(t.dataset.span),n=nowAbs();f.elements.date.value=absDate(a);f.elements.s.value=hm(a);f.elements.e.value=hm(n);t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t));return}
   if(t.dataset.dur){const st=toMin(f.elements.s.value||'00:00'),en=st+Number(t.dataset.dur);f.elements.e.value=hm(en%1440);if(f.elements.end&&f.elements.date)f.elements.end.value=addD(f.elements.date.value,Math.floor(en/1440));t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t));return}
   if(t.dataset.due){f.elements.due.value=t.dataset.due==='none'?'':addD(today(),Number(t.dataset.due));return}
   if(t.dataset.fill){const r=fx&&fx[Number(t.dataset.i)];if(!r)return;
-    if(t.dataset.fill==='act'){f.elements.title.value=r.title;setChip(f,'cat',r.cat);if(f.elements.hobby)f.elements.hobby.value=r.hobby}
-    else{f.elements.amt.value=r.amt;f.elements.memo.value=r.memo;setChip(f,'mc',r.mc);const ch=f.querySelector(`[data-chip=mc][data-v="${r.mc}"]`);if(ch&&ch.hidden)act.mcAll({},f.querySelector('[data-a=mcAll]'));if(f.elements.fixed)f.elements.fixed.checked=FIXDEF.includes(r.mc);if(f.elements.hobby)f.elements.hobby.value=r.hobby}
-    syncHob(f);return}
+    if(t.dataset.fill==='act'){f.elements.title.value=r.title;setChip(f,'cat',r.cat)}
+    else{f.elements.amt.value=r.amt;f.elements.memo.value=r.memo;setChip(f,'mc',r.mc);const ch=f.querySelector(`[data-chip=mc][data-v="${r.mc}"]`);if(ch&&ch.hidden)act.mcAll({},f.querySelector('[data-a=mcAll]'));if(f.elements.fixed)f.elements.fixed.checked=FIXDEF.includes(r.mc)}
+    return}
   if(t.dataset.tab){if(tab==='plan'&&t.dataset.tab==='plan')calOpen=false;tab=t.dataset.tab;if(tab==='review'){wkAuto=true;sel=today()}if(tab==='review'||tab==='plan')sel=sel||today();location.hash=tab;close();render();window.scrollTo(0,0);return}
   const a=act[t.dataset.a];if(a){e.preventDefault();a(t.dataset,t)}
 }

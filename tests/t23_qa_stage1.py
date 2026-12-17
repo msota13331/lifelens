@@ -13,7 +13,7 @@ data=json.load(open('tests/perf/data.json'))
 base=[x for x in data if x['kind'] in('settings','routine')]
 LS="JSON.parse(localStorage.getItem('lifelens-v1')||'[]')"
 FLOW='.card:has(h2:text("今日の流れ"))'
-KEYS={'id','kind','type','amt','mc','fixed','card','memo','date','hobby'}
+KEYS={'id','kind','type','amt','mc','fixed','card','memo','date'}  # 趣味（hobby）は削除済み。新しい記録には書かない
 errs=[]
 def ctx(b,w=390,h=844,init=None):
     c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,timezone_id='Asia/Tokyo');pg=c.new_page()
