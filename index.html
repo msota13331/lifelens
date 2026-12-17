@@ -17,10 +17,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f1e8,#0d1c24);--pn:light-dark(#fffefa,#13262f);--p2:light-dark(#e9e6da,#1c3440);--ink:light-dark(#13242e,#e9efe8);--sub:light-dark(#53646d,#a2b5ba);--ln:light-dark(#dcd8cb,#26444f);--acc:light-dark(#c2116f,#ff5aae);--seg:light-dark(#fffefa,#2c4b58);--ai:light-dark(#fff,#1a0610);--sea:light-dark(#bfe3ee,#17404f);--warn:light-dark(#a83d12,#ff9c6e);--ok:light-dark(#2d7a4f,#7bd6a2);--sh:light-dark(0 1px 2px #13242e14,none)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f1e8,#0d1c24);--pn:light-dark(#fffefa,#13262f);--p2:light-dark(#e9e6da,#1c3440);--ink:light-dark(#13242e,#e9efe8);--sub:light-dark(#53646d,#a2b5ba);--ln:light-dark(#dcd8cb,#26444f);--acc:light-dark(#c2116f,#e8599a);--seg:light-dark(#fffefa,#2c4b58);--ai:light-dark(#fff,#1a0610);--sea:light-dark(#bfe3ee,#17404f);--warn:light-dark(#a83d12,#ff9c6e);--ok:light-dark(#2d7a4f,#7bd6a2);--sh:light-dark(0 1px 2px #13242e14,none)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
-:root[data-acc=blue]{--acc:light-dark(#1f5fbf,#7cb2ff)}:root[data-acc=orange]{--acc:light-dark(#b0480c,#ffa264)}:root[data-acc=green]{--acc:light-dark(#2b7048,#7fd6a4)}
+:root[data-acc=blue]{--acc:light-dark(#3b3a9e,#b3adff)}:root[data-acc=orange]{--acc:light-dark(#b0480c,#ffa264)}:root[data-acc=green]{--acc:light-dark(#2b7048,#7fd6a4)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -46,7 +46,7 @@ h2{margin:0;font-size:18px;font-weight:700}
 .btn{min-height:46px;padding:0 16px;border-radius:14px;background:var(--p2);font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.pri{background:var(--acc);color:var(--ai)}
 .btn.sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:12px}
-.link{color:var(--acc);font-weight:700;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+.link{color:var(--ink);font-weight:700;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
 .rowbtns{display:flex;gap:6px;margin-top:8px}.rowbtns .btn{flex:1;padding:0 6px}.rowbtns .btn.pri{flex:1.35}
 .li.stack{display:block;padding:12px 0}.li.stack>.row{align-items:flex-start}.li.stack>.row>.dot{margin-top:8px}
 .btn.ghost{background:none;border:1px solid var(--ln)}
@@ -926,7 +926,7 @@ function drawMon(){const ink='var(--sub)',T=today();
 function avgKg(d){const ws=all('w').filter(w=>w.date<=d&&w.date>addD(d,-7));return ws.length?ws.reduce((s,w)=>s+w.kg,0)/ws.length:null}
 /* 目標体重：からだの画面で決める・変える */
 function goalTile(goal,cur){const g=S(),T=today();
-  if(goal==null)return `<button style="text-align:left" data-a="goalForm"><small>目標体重</small><b style="font-size:16px;color:var(--acc);display:block;margin:6px 0 2px">決める ›</b><small>まだ決めていません</small></button>`;
+  if(goal==null)return `<button style="text-align:left" data-a="goalForm"><small>目標体重</small><b style="font-size:16px;display:block;margin:6px 0 2px">決める ›</b><small>まだ決めていません</small></button>`;
   const df=cur!=null?cur-goal:null,done=df!=null&&Math.abs(df)<0.05,wk=g.goalBy&&g.goalBy>T?(dn(g.goalBy)-dn(T))/7:0;
   return `<button style="text-align:left" data-a="goalForm"><small>目標まで</small><b class="num" style="font-size:24px">${df==null?'—':done?'達成':(df>0?'−':'+')+Math.abs(df).toFixed(1)}</b><small>kg</small></button>`}
 function goalForm(){const g=S(),cur=avgKg(today())||((all('w').sort((a,b)=>a.date<b.date?-1:1).pop()||{}).kg),v=g.goalKg!=null?g.goalKg:(cur?Math.round((cur-2)*10)/10:60);
@@ -981,7 +981,7 @@ function vBody(){
     if(!a&&!g7&&!g14)return'';return `<p style="margin:0 0 14px;font-size:19px;font-weight:700;line-height:1.5">${a?a+'、':''}${g}。${t}</p>`})();
   /* 体重の記録が0件：一文（あれば）と「体重を記録」だけ */
   if(!ws.length)h+=`<div class="card">${bhead}<button class="btn pri" style="width:100%" data-a="weightForm">体重を記録</button></div>`;
-  else h+=`<div class="card">${bhead}<div class="grid3"><div><small>${last?(last.date===T?'今日':jd(last.date).replace(/（.）/,'')):'最新'}</small><b class="num" style="font-size:24px">${last?last.kg.toFixed(1):'—'}</b><small>kg</small></div><div><small>7日平均</small><b class="num" style="font-size:24px;color:var(--acc)">${a7?a7.toFixed(1):'—'}</b><small>${a7&&prev?'先週比 '+(a7-prev>=0?'+':'−')+Math.abs(a7-prev).toFixed(1)+' kg':'直近7日の記録の平均'}</small></div>${goalTile(goal,a7||(last&&last.kg))}</div>${(()=>{const g=S();return goal==null?`<div class="goalrow"><span>目標体重を決めると、グラフに目標の線が出て、あと何kgか分かります。</span><button class="btn sm ghost" style="background:var(--pn)" data-a="goalForm">目標を決める</button></div>`:`<div class="goalrow"><span>目標 <b class="num">${goal.toFixed(1)} kg</b>${(()=>{if(!g.goalBy)return'';const cur=a7||(last&&last.kg),wk=(dn(g.goalBy)-dn(T))/7,df=cur!=null?cur-goal:0;return `<br><span class="mute" style="font-size:13px">${Number(g.goalBy.slice(5,7))}/${Number(g.goalBy.slice(8))}まで${wk>=1&&Math.abs(df)>=0.05?' · 週 '+(df>0?'−':'+')+(Math.abs(df)/wk).toFixed(1)+' kgのペース':''}</span>`})()}</span><button class="btn sm ghost" style="background:var(--pn)" data-a="goalForm">変える</button></div>`})()}
+  else h+=`<div class="card">${bhead}<div class="grid3"><div><small>${last?(last.date===T?'今日':jd(last.date).replace(/（.）/,'')):'最新'}</small><b class="num" style="font-size:24px">${last?last.kg.toFixed(1):'—'}</b><small>kg</small></div><div><small>7日平均</small><b class="num" style="font-size:24px">${a7?a7.toFixed(1):'—'}</b><small>${a7&&prev?'先週比 '+(a7-prev>=0?'+':'−')+Math.abs(a7-prev).toFixed(1)+' kg':'直近7日の記録の平均'}</small></div>${goalTile(goal,a7||(last&&last.kg))}</div>${(()=>{const g=S();return goal==null?`<div class="goalrow"><span>目標体重を決めると、グラフに目標の線が出て、あと何kgか分かります。</span><button class="btn sm ghost" style="background:var(--pn)" data-a="goalForm">目標を決める</button></div>`:`<div class="goalrow"><span>目標 <b class="num">${goal.toFixed(1)} kg</b>${(()=>{if(!g.goalBy)return'';const cur=a7||(last&&last.kg),wk=(dn(g.goalBy)-dn(T))/7,df=cur!=null?cur-goal:0;return `<br><span class="mute" style="font-size:13px">${Number(g.goalBy.slice(5,7))}/${Number(g.goalBy.slice(8))}まで${wk>=1&&Math.abs(df)>=0.05?' · 週 '+(df>0?'−':'+')+(Math.abs(df)/wk).toFixed(1)+' kgのペース':''}</span>`})()}</span><button class="btn sm ghost" style="background:var(--pn)" data-a="goalForm">変える</button></div>`})()}
   <div class="seg2" style="margin:14px 0 6px">${[[30,'1か月'],[90,'3か月'],[365,'1年'],[0,'全期間']].map(([v,l])=>`<button type="button" class="${wRange===v?'on':''}" aria-pressed="${wRange===v}" data-a="wr" data-v="${v}">${l}</button>`).join('')}</div>
   <div class="row" id="wnav" style="gap:8px;margin:8px 0 4px"><button type="button" class="ib" id="wprev" data-a="wpan" data-n="-1" aria-label="前の期間">‹</button><div id="wrange" style="flex:1;text-align:center;font-size:14px;font-weight:700"></div><button type="button" class="ib" id="wnext" data-a="wpan" data-n="1" aria-label="次の期間">›</button></div><svg id="wchart" style="width:100%;height:200px;display:block;touch-action:pan-y" role="img" aria-label="体重の推移。線と点が測った日の値、破線が目標"></svg><p class="mute" style="margin:4px 0 0;font-size:12px"><span style="display:block;text-align:center;margin-bottom:4px"><button type="button" class="link" id="wback" data-a="wpan" data-n="0" style="display:none">今日に戻る ›</button></span></p>
   <button class="btn pri" style="width:100%;margin-top:10px" data-a="weightForm">体重を記録</button></div>`;
@@ -1232,7 +1232,7 @@ function recMenu(){
   const it=[['planForm','予定',IC.cal],['taskForm','ToDo',IC.check],['actForm','活動',IC.timer],['txForm','お金',IC.yen],['weightForm','体重',IC.scale],['startSes','ジム',IC.gym]];
   open(`<h2>記録する</h2><div class="menu">${it.map(([a,n,i])=>`<button data-a="${a}">${i}${n}</button>`).join('')}</div><div class="acts"><button class="btn ghost" data-a="close">閉じる</button></div>`);
 }
-const ACC=[['pink','ピンク','#c2116f'],['blue','ブルー','#1f5fbf'],['orange','オレンジ','#b0480c'],['green','グリーン','#2b7048']];
+const ACC=[['pink','ピンク','#c2116f'],['blue','ブルー','#3b3a9e'],['orange','オレンジ','#b0480c'],['green','グリーン','#2b7048']];
 let setTab='basic';
 function settings(){
   const s=S(),g=Object.fromEntries((s.goals||[]).map(x=>[x.cat,x])),T=today();
