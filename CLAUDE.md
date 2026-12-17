@@ -65,6 +65,9 @@
   - developer：実装
   - qa-tester：テスト
   - code-reviewer：コードレビュー（読み取り専用）
+- デザイン部
+  - design-director：全体の見た目の方針、人気アプリになり得るかの分析、ストア向けの見た目
+  - ui-designer：部品・画面ごとの細かいデザイン（CSSの値まで）
 - 総務部
   - doc-keeper：CLAUDE.md・設計書・履歴の更新
 
@@ -73,7 +76,7 @@
 2. 社長が採用する案を決める
 3. product-manager が仕様書を書く
 4. 開発：architect → developer → qa-tester → code-reviewer（問題があれば developer に戻す）
-5. ux-designer が完成した画面を使い勝手の面で確認する
+5. ux-designer が使い勝手を、design-director / ui-designer が見た目を確認する（見た目を変える仕事は design-director → ui-designer → developer の順）
 6. 社長がスマホで確認して公開を判断する
 7. doc-keeper が資料を更新する
 
@@ -81,7 +84,7 @@
 - 社長の承認なしに進めないこと：新機能の着手、公開（main への push・GitHub Pages への反映）、課金・広告・招待コードに関わる変更、データの形式の変更
 - 友人テスターの既存データを絶対に壊さない
 - 報告は日本語で、初心者にもわかる言葉で、最初に結論を書く
-- 資料は docs/ にまとめる（planning/, specs/, design/, qa/, roadmap.md, decisions.md）
+- 資料は docs/ にまとめる（planning/, specs/, design/＝設計, visual/＝見た目, qa/, roadmap.md, decisions.md）
 
 ### 既存の資料・方針との関係（セットアップ時の補足）
 - 決めたことの記録は既存の `docs/DECISIONS.md`、変更履歴は `docs/CHANGELOG.md` を使う（エージェントの説明にある `docs/decisions.md`・`CHANGELOG.md` はこれらを指す。Mac・Windowsでは大文字小文字違いの同名ファイルがぶつかるので新しく作らない）。
