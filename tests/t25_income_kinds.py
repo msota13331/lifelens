@@ -69,6 +69,45 @@ with sync_playwright() as p:
     pg.fill('#pane [name=amt]','680');pg.click('#pane form button.pri');pg.wait_for_timeout(300)
     st=[o for o in pg.evaluate(LS) if o['id']=='settings'][0];assert len(st['incs'])==1
     assert [x for x in txs(pg) if x['amt']==680][0]['mc']=='food'
+    # 定期のお金：収入の種類を選べる。副収入の定期を直しても給与に変わらない
+    def btn(pg,a,**kw):pg.evaluate("([a,kw])=>{const b=document.createElement('button');b.dataset.a=a;Object.assign(b.dataset,kw);document.body.append(b);b.click();b.remove()}",[a,kw]);pg.wait_for_timeout(250)
+    btn(pg,'recForm');f='#pane form[data-f=rec]'
+    pg.fill(f+' [name=title]','副業');pg.select_option(f+' [name=type]','in');pg.fill(f+' [name=day]','10')
+    assert [o.inner_text() for o in pg.locator(f+' [name=mci] option').all()]==['給与','副収入','賞与','その他']
+    pg.select_option(f+' [name=mci]','side')
+    pg.fill(f+' [name=amt]','2000000000');pg.click(f+' button.pri');pg.wait_for_timeout(200)
+    assert pg.locator('#pane .err').first.inner_text()=='金額を確認してください'  # 上限（10億円）
+    pg.fill(f+' [name=amt]','30000');pg.click(f+' button.pri');pg.wait_for_timeout(300)
+    r=[o for o in pg.evaluate(LS) if o['kind']=='rec'][0];assert r['mc']=='side' and r['type']=='in',r
+    assert '収入：副収入' in pg.locator('#pane').inner_text()
+    btn(pg,'recEdit',id=r['id']);assert pg.locator(f+' [name=mci]').input_value()=='side'
+    pg.click(f+' button.pri');pg.wait_for_timeout(300)
+    assert [o for o in pg.evaluate(LS) if o['kind']=='rec'][0]['mc']=='side'
+    # 残高も上限をそろえる
+    btn(pg,'balForm');pg.fill('#pane [name=amt]','2000000000');pg.click('#pane form button.pri');pg.wait_for_timeout(200)
+    assert pg.locator('#pane .err').first.inner_text()=='金額を確認してください' and not [o for o in pg.evaluate(LS) if o['kind']=='bal']
+    pg.click('#pane [data-a=close]') if pg.locator('#pane [data-a=close]').count() else None;pg.wait_for_timeout(200)
+    # 設定：自分で足した種類だけ「収入の種類」に出る。名前を直す → 一覧も変わる
+    btn(pg,'settings');v=pg.locator('#pane').inner_text()
+    assert '収入の種類' in v and pg.locator('#pane [data-a=incEdit]').count()==1
+    pg.click('#pane [data-a=incEdit]');pg.wait_for_timeout(200)
+    pg.fill('#pane [name=n]','給与');pg.click('#pane form button.pri');pg.wait_for_timeout(200)
+    assert pg.locator('#pane .err').first.inner_text()=='同じ名前があります'
+    pg.fill('#pane [name=n]','ボーナス');pg.click('#pane form button.pri');pg.wait_for_timeout(300)
+    st=[o for o in pg.evaluate(LS) if o['id']=='settings'][0];assert st['incs']==[{'k':k,'n':'ボーナス'}],st['incs']
+    pg.click('#pane [data-a=close]') if pg.locator('#pane [data-a=close]').count() else None
+    pg.reload();pg.wait_for_timeout(500);v=money_list(pg);assert v.count('収入：ボーナス')==2,v
+    # 消す：記録は消えず「その他」と出る。元に戻すで戻る
+    n0=len(txs(pg));btn(pg,'settings');pg.click('#pane [data-a=incEdit]');pg.wait_for_timeout(200)
+    assert '2件は「その他」' in pg.locator('#pane').inner_text()
+    pg.click('#pane [data-a=incDel]');pg.wait_for_timeout(300)
+    st=[o for o in pg.evaluate(LS) if o['id']=='settings'][0];assert st['incs']==[] and len(txs(pg))==n0
+    assert pg.locator('#pane [data-a=incEdit]').count()==0
+    pg.click('#toast button');pg.wait_for_timeout(300)
+    st=[o for o in pg.evaluate(LS) if o['id']=='settings'][0];assert st['incs']==[{'k':k,'n':'ボーナス'}]
+    btn(pg,'incDel',k=k);pg.wait_for_timeout(200)
+    pg.reload();pg.wait_for_timeout(500);v=money_list(pg);assert v.count('収入：その他')==2,v
+    assert all(x['mc']==k for x in txs(pg) if x['type']=='in')  # 記録の中身は書きかえない
     # 種類の設定がない記録（バックアップの読み込みなどで incs が消えた）は「その他」と出る
     pg.evaluate("()=>{const a=JSON.parse(localStorage.getItem('lifelens-v1'));delete a.find(o=>o.id==='settings').incs;localStorage.setItem('lifelens-v1',JSON.stringify(a))}")
     pg.reload();pg.wait_for_timeout(600);v=money_list(pg);assert v.count('収入：その他')==2,v
