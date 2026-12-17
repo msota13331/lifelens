@@ -14,16 +14,18 @@
 
 | kind | 意味 | 主な項目 |
 |---|---|---|
-| plan | 単発の予定 | title, cat, date, s, e（分）, end（複数日の終了日）, allday, rem, cal, hobby |
+| plan | 単発の予定 | title, cat, date, s, e（分）, end（複数日の終了日）, allday, rem, cal |
 | routine | くり返しの予定 | title, cat, s, e, days（0=日〜6=土）, from, until, rem, cal |
-| entry | 実際の記録 | a, b（通算の分）, cat, title, planId, hobby |
+| entry | 実際の記録 | a, b（通算の分）, cat, title, planId |
 | skip | 「しなかった」 | id=`skip:`+planId, planId |
 | task | ToDo | title, due（日付 or null）, done, doneAt, planId |
-| timer | 計測中（1件だけ） | id=`timer`, a, cat, title, hobby, cost |
+| timer | 計測中（1件だけ） | id=`timer`, a, cat, title |
 | session | ジムで記録中（1件だけ） | id=`session`, a, ex:[{n, sets:[{kg, r, ok}]}] |
 | wo | ジムの記録 | date, ex:[{n, sets:[{kg, r}]}] |
 | w | 体重（1日1件） | id=`w:`+date, date, kg |
-| tx | お金 | date, type（in/out）, amt（円の整数）, mc（使いみち）, memo, fixed, card, recId, hobby, entryId |
+| tx | お金 | date, type（in/out）, amt（円の整数）, mc（使いみち）, memo, fixed, card, recId |
+
+- **趣味（削除済み。古いデータの項目は残るが使わない）**：settings.hobbies、plan・entry・timer・tx の hobby、timer の cost、tx の entryId（活動とつないだお金）。2026-12-17 に削除。新しい記録には書かない。読み込み・表示・バックアップでは無視し、編集しても消さない（書き出しにはそのまま入る）。カテゴリ・使いみちの「趣味」（hobby）はふつうの分類として残している。
 | rec | 毎月の定期のお金 | title, type, amt, mc, day, fixed, from（開始月） |
 | rskip | その月だけ定期を飛ばす | id=`rskip:`+recId+`:`+月, recId, m |
 | bal | 入れた残高 | id=`bal:`+date, date, amt |
