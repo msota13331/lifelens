@@ -40,8 +40,12 @@ with sync_playwright() as p:
         if x['id']=='settings':x['startAt']=DN('2026-12-20')*1440+600
     c,pg=ctx(b);load(pg,fut,'2026-12-17T21:00:00+09:00')
     chk('B2 startAt が未来でも、今日の終わった予定に「予定どおり」が出る',pg.locator(FLOW+' [data-a=confirm]').count()>0,pg.locator(FLOW).inner_text()[:150])
+    c.close()
+    # （2026-12-17 直し方を変更：未来の startAt は書きかえず、いちばん古い記録で読みかえる。記録がない人は今日の0時）
+    lo=DN('2026-12-17')*1440
+    c,pg=ctx(b);load(pg,fut+[{'id':'e1','kind':'entry','a':lo+780,'b':lo+840,'cat':'study','title':'勉強'}],'2026-12-17T21:00:00+09:00')
     pg.clock.fast_forward('24:00:00');pg.click('nav [data-tab=today]');pg.wait_for_timeout(300)
-    chk('B2 startAt が未来でも、翌日に前日の未確認バナーが出る',pg.locator('[data-a=goDay].banner').count()==1)
+    chk('B2 startAt が未来でも、翌日に前日の未確認バナーが出る（記録がある人）',pg.locator('[data-a=goDay].banner').count()==1)
     c.close()
     # B3（小）予算0・収入0のとき、ホームの「今月のようす」に「収支 −¥680」が出る
     c,pg=ctx(b);pg.clock.install(time='2026-12-17T12:30:00+09:00');pg.goto(APP);pg.wait_for_timeout(600);start_real(pg);tx(pg,'680','food')

@@ -34,27 +34,43 @@ with sync_playwright() as p:
     tx(pg,'80000','home');tx(pg,'680')
     t=txs(pg)[-1];assert t['mc']=='food' and t['fixed'] is False,t
     c.close()
-    # B2：startAt が未来（時計を戻した）でも、終わった予定にボタンが出て、翌日に未確認バナーが出る
+    # B2：startAt が未来（時計を戻した）でも、終わった予定にボタンが出る。データは書きかえない（計算で読みかえる）
     fut=[dict(x) for x in base]
     for x in fut:
         if x['id']=='settings':x['startAt']=DN('2026-12-20')*1440+600
     c,pg=ctx(b);load(pg,fut,'2026-12-17T21:00:00+09:00')
     assert pg.locator(FLOW+' [data-a=confirm]').count()>0,pg.locator(FLOW).inner_text()[:200]
-    st=[o for o in pg.evaluate(LS) if o['id']=='settings'][0]
-    assert st['startAt']==DN('2026-12-17')*1440,st['startAt']  # 今日の0時に直して保存
-    assert len(pg.evaluate(LS))==len(fut)  # ほかの記録は増えも減りもしない
+    assert pg.evaluate('startAbs()')==DN('2026-12-17')*1440  # 記録がなければ今日の0時
+    assert pg.evaluate(LS)==fut  # 何も書き込まない
+    c.close()
+    # 記録があれば、いちばん古い記録から。翌日に前日の未確認バナーが出る
+    lo=DN('2026-12-17')*1440
+    fut2=fut+[{'id':'e1','kind':'entry','a':lo+780,'b':lo+840,'cat':'study','title':'勉強'}]
+    c,pg=ctx(b);load(pg,fut2,'2026-12-17T21:00:00+09:00')
+    assert pg.evaluate('startAbs()')==lo+780
     pg.clock.fast_forward('24:00:00');pg.click('nav [data-tab=today]');pg.wait_for_timeout(300)
     assert pg.locator('[data-a=goDay].banner').count()==1
+    # 時計が startAt を過ぎたら元の扱い（startAt）に戻る
+    pg.clock.set_system_time('2026-12-20T12:00:00+09:00');pg.click('nav [data-tab=today]');pg.wait_for_timeout(300)
+    assert pg.evaluate('startAbs()')==DN('2026-12-20')*1440+600
+    assert pg.evaluate(LS)==fut2
     c.close()
-    # B2：時計が進んだ端末で始めた → 時計を直した。くり返しの予定も今日から出る
+    # 時計が進んだ端末で始めた → 時計を直した。くり返しの予定も今日から出る（from は書きかえない）
     c,pg=ctx(b);start_real(pg,'2026-12-20T10:00:00+09:00')
     arr=pg.evaluate(LS)
     pg.clock.set_system_time('2026-12-17T21:00:00+09:00');pg.reload();pg.wait_for_timeout(700)
-    arr2=pg.evaluate(LS)
-    assert all(o['from']=='2026-12-17' for o in arr2 if o['kind']=='routine'),[o.get('from') for o in arr2 if o['kind']=='routine']
-    assert len(arr2)==len(arr) and pg.locator(FLOW+' [data-a=confirm]').count()>0
+    assert pg.locator(FLOW+' [data-a=confirm]').count()>0 and pg.evaluate(LS)==arr
+    assert all(o['from']=='2026-12-20' for o in arr if o['kind']=='routine')
     c.close()
-    # B2：ふつうに始めたデータ（startAt が過去）は書きかえない
+    # 時差のある所（ロサンゼルス）で同じデータを開いても、何も書き込まれず予定が出る
+    c,pg=ctx(b);start_real(pg);arr=pg.evaluate(LS);c.close()
+    c=b.new_context(viewport={'width':390,'height':844},timezone_id='America/Los_Angeles');pg=c.new_page()
+    pg.clock.install(time='2026-12-17T12:30:00+09:00');pg.goto(APP);pg.evaluate("d=>localStorage.setItem('lifelens-v1',d)",json.dumps(arr));pg.reload();pg.wait_for_timeout(700)
+    assert pg.locator(FLOW+' [data-a=confirm]').count()>0,pg.locator(FLOW).inner_text()[:200]
+    for t in ['plan','review','body','today']:pg.click(f'nav [data-tab={t}]');pg.wait_for_timeout(200)
+    assert pg.evaluate(LS)==arr
+    c.close()
+    # ふつうに始めたデータ（startAt が過去）は書きかえない
     c,pg=ctx(b);start_real(pg);a1=pg.evaluate(LS);pg.reload();pg.wait_for_timeout(500);assert pg.evaluate(LS)==a1
     c.close()
     # B3：予算0・収入0のホーム「今月のようす」は「支出 ¥680」

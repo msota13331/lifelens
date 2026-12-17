@@ -220,31 +220,33 @@ let _kc=null,_km=null,_ks=-1,_ver=0;const _wsc=new Map();const all=k=>{if(_km!==
 const S=()=>Object.assign({goalKg:null,budget:110000,hobbies:['ゴルフ','読書','ゲーム']},items.get('settings')||{});
 /* 記録を始めた時刻（通算の分）。これより前は「記録していない」「未確認」に数えない。
    settings.startAt があればそれ。なければ一番古い記録の時刻をその場で計算する（データには書き込まない）。
+   startAt が今より後（時計がずれた端末で始めた・時差のある所で開いた）なら、書きかえずに
+   一番古い記録の時刻（なければ今日の0時）で読みかえる。時計が戻れば startAt に戻る。
    サンプル表示中・記録が1件もないときは null（区切りなし） */
-let _sa=null,_saK=null,_saI=null;
+let _saR=null,_saO=null,_saK=null,_saI=null;
 function startAbs(){
   if(sample)return null;
   if(_saK!==_ver||_saI!==items){_saK=_ver;_saI=items;const st=items.get('settings');
-    if(st&&typeof st.startAt==='number'&&isFinite(st.startAt))_sa=st.startAt;
-    else{let m=Infinity;for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number'){if(x.a<m)m=x.a}else if((x.kind==='tx'||x.kind==='w'||x.kind==='wo')&&typeof x.date==='string'){const v=dn(x.date)*1440;if(v<m)m=v}}_sa=isFinite(m)?m:null}}
-  return _sa==null?null:Math.min(_sa,nowAbs());/* 未来の日付の記録があっても今より後にはしない */
+    _saR=st&&typeof st.startAt==='number'&&isFinite(st.startAt)?st.startAt:null;
+    let m=Infinity;for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number'){if(x.a<m)m=x.a}else if((x.kind==='tx'||x.kind==='w'||x.kind==='wo')&&typeof x.date==='string'){const v=dn(x.date)*1440;if(v<m)m=v}}_saO=isFinite(m)?m:null}
+  const n=nowAbs();
+  if(_saR!=null&&_saR<=n)return _saR;
+  if(_saR!=null)return _saO!=null?Math.min(_saO,n):dn(today())*1440;/* 未来の startAt は読みかえる */
+  return _saO==null?null:Math.min(_saO,n);/* 未来の日付の記録があっても今より後にはしない */
 }
-/* 始めた時刻が今より後（時計がずれた端末で始めた）なら、今日の0時に直して保存する。
-   始めたときに入れたくり返しの予定も、その日まで出なくなるので今日からにする */
-function fixFutureStart(){if(sample||!loaded)return;const st=items.get('settings'),n=nowAbs();if(!st||typeof st.startAt!=='number'||st.startAt<=n)return;
-  const T=today(),sd=fromDn(Math.floor(st.startAt/1440));let m=dn(T)*1440;for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number'&&x.a<m)m=x.a;else if((x.kind==='tx'||x.kind==='w'||x.kind==='wo')&&typeof x.date==='string'&&dn(x.date)*1440<m)m=dn(x.date)*1440}
-  batch(()=>{put({...st,startAt:m});for(const r of all('routine'))if(r.from&&r.from>T&&r.from<=sd)put({...r,from:T})})}
+/* startAt が今より後なら、その日付（読みかえに使う）。ふつうは null */
+function futStartDay(){if(sample)return null;const st=items.get('settings');return st&&typeof st.startAt==='number'&&st.startAt>nowAbs()?fromDn(Math.floor(st.startAt/1440)):null}
 const startDay=()=>{const s=startAbs();return s==null?null:fromDn(Math.floor(s/1440))};
 const startMonth=()=>{const d=startDay();return d&&d.slice(0,7)};
 /* 何かを記録した日（活動・自分で入れたお金・体重・ジム）。同じ日は1日 */
 let _rd=null,_rdK=-1,_rdI=null;/* 結果を覚えておく（記録が変わったら作り直す） */
 function recDays(){if(_rdK===_ver&&_rdI===items)return _rd;_rdK=_ver;_rdI=items;const ds=new Set();for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number')ds.add(fromDn(Math.floor(x.a/1440)));else if(x.kind==='tx'&&!x.recId&&x.date)ds.add(x.date);else if((x.kind==='w'||x.kind==='wo')&&x.date)ds.add(x.date)}return _rd=ds}
 function planList(d){
-  const out=[],lo=dn(d)*1440,hi=lo+1440;
+  const out=[],lo=dn(d)*1440,hi=lo+1440,fsd=futStartDay(),T=today();/* 時計がずれて始めたときの読みかえ（データは書きかえない） */
   for(const dd of [addD(d,-1),d]){
     const base=dn(dd)*1440,w=wday(dd);
     const add=(o,id,rt)=>{let s=o.s,e=o.e;if(e<=s)e+=1440;out.push({...o,id,date:dd,a:base+s,b:base+e,routine:rt})};
-    all('routine').forEach(r=>{if(r.days.includes(w)&&(!r.from||dd>=r.from)&&(!r.until||dd<=r.until))add(r,'r:'+r.id+':'+dd,true)});
+    all('routine').forEach(r=>{const fr=fsd&&r.from&&r.from>T&&r.from<=fsd?T:r.from;if(r.days.includes(w)&&(!fr||dd>=fr)&&(!r.until||dd<=r.until))add(r,'r:'+r.id+':'+dd,true)});
     all('plan').filter(p=>p.date===dd&&!isSpan(p)).forEach(p=>add(p,p.id,false));
   }
   return out.filter(x=>x.b>lo&&x.a<hi).sort((x,y)=>x.a-y.a);
@@ -311,7 +313,7 @@ function batch(fn){bulk++;try{return fn()}finally{bulk--;if(!bulk){if(!(store&&s
 function loadLocal(){
   let arr=[];try{arr=JSON.parse(localStorage.getItem(LK)||'[]')}catch(e){}
   if(arr.length){items=new Map(arr.map(o=>[o.id,o]))}else{sample=true;items=makeSample()}
-  loaded=true;render();fixFutureStart();
+  loaded=true;render();
 }
 /* ホーム画面版：通信がなくても開けるようにし、端末の保存を消されにくくする */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
@@ -331,7 +333,7 @@ async function boot(){
       clearTimeout(t);
       if(docs.length){sample=false;items=new Map(docs.map(d=>{const o={...d.data()};return[o.id,o]}))}
       else if(!loaded||!sample){sample=true;items=makeSample()}
-      loaded=true;render();fixFutureStart();
+      loaded=true;render();
     },()=>{clearTimeout(t);if(!loaded){store={local:true};loadLocal()}});
   }catch(e){clearTimeout(t);store={local:true};loadLocal()}
 }
@@ -1488,7 +1490,7 @@ document.addEventListener('submit',e=>{
   if(typeof r==='string'&&er)er.textContent=r;
   else if(r&&r.ov&&er){er.innerHTML=r.ov+'<div class="acts"><button class="btn pri" data-force="1">重なりを上書きして保存</button></div>'}
 });
-setInterval(checkReminders,20000);setTimeout(checkReminders,1200);addEventListener('pagehide',()=>{try{checkReminders()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){fixFutureStart();checkReminders()}});
+setInterval(checkReminders,20000);setTimeout(checkReminders,1200);addEventListener('pagehide',()=>{try{checkReminders()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fold==='tx')txOpen=d.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('open'))close()});
 const fromHash=()=>{const h=location.hash.slice(1);if(['today','plan','review','body'].includes(h))tab=h};
