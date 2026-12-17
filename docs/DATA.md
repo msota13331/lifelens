@@ -42,9 +42,11 @@
 | mode | 明るさ（light/dark、なし＝端末に合わせる） |
 | home | ホームのカードの並びと表示 `[{k, on}]` |
 | cats | カテゴリの名前・色・追加・隠す |
+| incs | 自分で足した収入の種類 `[{k:'inc_…', n:'賞与'}]`（2026-12-17 追加。なければ給与・副収入・その他だけ） |
 | sumOff | 言葉でのまとめを出さない |
 | digSeen | 「先週のふりかえり」をしまった週（月曜の日付） |
 | lastBackup | 最後に書き出した時刻 |
+| startAt | 「自分の記録を始める」を押した時刻（通算の分）。これより前は未確認・未記録に数えない。ないとき（古いデータ）はいちばん古い記録から計算し、書き込まない。今より後（時計がずれた端末で始めた）なら開いたときに今日の0時に直して保存する |
 
 ## 端末だけに置くもの（localStorage、記録とは別）
 
@@ -57,7 +59,7 @@
 
 ## 使いみち（mc）とカテゴリ（cat）
 
-- 使いみち：food 食費／daily 日用品／hobby 趣味／social 交際／trans 交通／home 住居／comm 通信／sub サブスク／ins 保険／other その他。収入：salary 給与／side 副収入／other2 その他。
+- 使いみち：food 食費／daily 日用品／hobby 趣味／social 交際／trans 交通／home 住居／comm 通信／sub サブスク／ins 保険／other その他。収入：salary 給与／side 副収入／other2 その他、自分で足した種類は settings.incs の k（`inc_` で始まる）。mc がない・分からない昔の収入は「給与」、incs から消えた `inc_` は「その他」と表示する（データは書きかえない）。
 - 固定費：住居・通信・サブスク・保険、または fixed が付いたもの。
 - カテゴリ（時間）：sleep 睡眠／work 仕事／life 生活／move 運動／hobby 趣味／study 勉強／social 交流／other その他／free 記録しない。名前と色は設定で変えられる。
 
