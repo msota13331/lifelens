@@ -225,6 +225,11 @@ function startAbs(){
 }
 const startDay=()=>{const s=startAbs();return s==null?null:fromDn(Math.floor(s/1440))};
 const startMonth=()=>{const d=startDay();return d&&d.slice(0,7)};
+/* 始めた時刻が今より後（時計がずれた端末で始めた）なら、今日の0時に直して保存する。
+   始めたときに入れたくり返しの予定も、その日まで出なくなるので今日からにする */
+function fixFutureStart(){if(sample||!loaded)return;const st=items.get('settings'),n=nowAbs();if(!st||typeof st.startAt!=='number'||st.startAt<=n)return;
+  const T=today(),sd=fromDn(Math.floor(st.startAt/1440));let m=dn(T)*1440;for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number'&&x.a<m)m=x.a;else if((x.kind==='tx'||x.kind==='w'||x.kind==='wo')&&typeof x.date==='string'&&dn(x.date)*1440<m)m=dn(x.date)*1440}
+  batch(()=>{put({...st,startAt:m});for(const r of all('routine'))if(r.from&&r.from>T&&r.from<=sd)put({...r,from:T})})}
 /* 何かを記録した日（活動・自分で入れたお金・体重・ジム）。同じ日は1日 */
 function recDays(){const ds=new Set();for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number')ds.add(fromDn(Math.floor(x.a/1440)));else if(x.kind==='tx'&&!x.recId&&x.date)ds.add(x.date);else if((x.kind==='w'||x.kind==='wo')&&x.date)ds.add(x.date)}return ds}
 function planList(d){
@@ -295,7 +300,7 @@ function batch(fn){bulk++;try{return fn()}finally{bulk--;if(!bulk){if(!(store&&s
 function loadLocal(){
   let arr=[];try{arr=JSON.parse(localStorage.getItem(LK)||'[]')}catch(e){}
   if(arr.length){items=new Map(arr.map(o=>[o.id,o]))}else{sample=true;items=makeSample()}
-  loaded=true;render();
+  loaded=true;render();fixFutureStart();
 }
 /* ホーム画面版：通信がなくても開けるようにし、端末の保存を消されにくくする */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
@@ -315,7 +320,7 @@ async function boot(){
       clearTimeout(t);
       if(docs.length){sample=false;items=new Map(docs.map(d=>{const o={...d.data()};return[o.id,o]}))}
       else if(!loaded||!sample){sample=true;items=makeSample()}
-      loaded=true;render();
+      loaded=true;render();fixFutureStart();
     },()=>{clearTimeout(t);if(!loaded){store={local:true};loadLocal()}});
   }catch(e){clearTimeout(t);store={local:true};loadLocal()}
 }
@@ -1189,8 +1194,9 @@ function topMc(){const since=addD(today(),-60),c={};for(const x of all('tx'))if(
   const out=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,4);for(const k of['food','daily','social','trans'])if(out.length<4&&!out.includes(k))out.push(k);return out}
 /* お金の記録：金額 → 使いみち → 保存 を上に。固定費・払い方・メモ・日付は「詳しく」にたたむ */
 function txForm(x){
-  const ed=!!x,top=topMc();x=x||{type:'out',amt:'',mc:top[0],memo:'',date:today(),hobby:''};
-  const fixed=isFixed(x),omc=x.type==='out'?x.mc:top[0],imc=x.type==='in'&&INC.some(([k])=>k===x.mc)?x.mc:'salary';
+  const ed=!!x,top=topMc(),mc0=top.find(k=>!FIXDEF.includes(k))||'food';/* 初めに選ぶのは固定費でない使いみち（家賃などが勝手に付かないように） */
+  x=x||{type:'out',amt:'',mc:mc0,memo:'',date:today(),hobby:''};
+  const fixed=isFixed(x),omc=x.type==='out'?x.mc:mc0,imc=x.type==='in'&&INC.some(([k])=>k===x.mc)?x.mc:'salary';
   const vis=top.concat(top.includes(omc)?[]:[omc]),order=vis.concat(MC.map(([k])=>k).filter(k=>!vis.includes(k)));
   const moreOpen=ed&&(!!x.memo||!!x.card||x.date!==today()||(x.type==='out'&&fixed!==FIXDEF.includes(x.mc)));/* 直すときは入っている値を隠さない */
   open(`<h2>${ed?'お金の記録を編集':'お金を記録'}</h2><form data-f="tx"><div class="seg" style="margin:0"><button type="button" class="${x.type==='out'?'on':''}" data-type="out">支出</button><button type="button" class="${x.type==='in'?'on':''}" data-type="in">収入</button></div><input type="hidden" name="type" value="${x.type}"><div class="yen" style="margin-top:12px"><input class="in num" name="amt" inputmode="numeric" value="${x.amt}" placeholder="0" required aria-label="金額（円）" style="font-size:26px;font-weight:800;min-height:56px"></div>`
@@ -1461,7 +1467,7 @@ document.addEventListener('submit',e=>{
   if(typeof r==='string'&&er)er.textContent=r;
   else if(r&&r.ov&&er){er.innerHTML=r.ov+'<div class="acts"><button class="btn pri" data-force="1">重なりを上書きして保存</button></div>'}
 });
-setInterval(checkReminders,20000);setTimeout(checkReminders,1200);addEventListener('pagehide',()=>{try{checkReminders()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});
+setInterval(checkReminders,20000);setTimeout(checkReminders,1200);addEventListener('pagehide',()=>{try{checkReminders()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){fixFutureStart();checkReminders()}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fold==='tx')txOpen=d.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('open'))close()});
 const fromHash=()=>{const h=location.hash.slice(1);if(['today','plan','review','body'].includes(h))tab=h};
