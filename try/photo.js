@@ -72,6 +72,15 @@ const phCSS=document.createElement('style');phCSS.textContent=`
 @keyframes phspin{to{transform:rotate(360deg)}}
 .dchd:has(.phf){display:flex;align-items:center;gap:12px;text-align:left!important}.dchd:has(.phf)>div{flex:1}.dchd:has(.phf)>div>div{margin:0 0 6px!important}.dchd:has(.phf) p{margin-bottom:0!important}.dchd:has(.phf){margin-bottom:12px}
 .phev{margin:10px 0 2px}
+.calm .phc{position:relative;padding:0}.calm .phc img,.calm .phc .phsq{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover;border-radius:7px;display:block}
+.calm .phc b{position:absolute;top:4px;left:4px;width:auto;min-width:18px;height:18px;padding:0 4px;border-radius:9px;font-size:11px;font-weight:700;line-height:18px;background:color-mix(in srgb,var(--pn) 88%,transparent)}
+.phsp{position:absolute;left:1px;right:1px;bottom:3px;display:flex;flex-direction:column;gap:1px}.phsp .ev{height:4px;line-height:0;font-size:0;padding:0}
+.phs{float:right;width:56px;height:56px;border-radius:10px;overflow:hidden;margin:0 0 4px 10px;padding:0}.phs img,.phs .phsq{width:100%;height:100%;object-fit:cover;display:block}
+.phpg .phbig{margin-top:2px}.phpg .phsq{display:block;width:100%;aspect-ratio:4/3}
+.phln{font-size:17px;font-weight:700;margin:12px 0 0}
+.phtm{display:flex;align-items:center;gap:14px}.phtm svg{flex:none;width:84px!important;margin:0!important}.phtm ul{list-style:none;margin:0;padding:0;flex:1;font-size:14px;line-height:1.9}
+.phtm li,.phmo{display:flex;justify-content:space-between;gap:8px}.phmo{font-size:14px}
+
 .phbig{margin:6px 0 4px;border-radius:14px;overflow:hidden;background:var(--p2)}.phbig img{width:100%;max-height:56vh;object-fit:contain;display:block}
 `;document.head.append(phCSS);
 
@@ -121,6 +130,33 @@ PH={ok:false,n:0,b:0,
   editSheet(d,from){phFrom={d,from};const u=PH.thumb(d);
     open(`<h2>${jd(d)}</h2><div class="phbig" data-ph="big">${u?`<img src="${u}" alt="${jd(d)}の写真">`:''}</div><div class="acts"><label class="btn" data-ph="swap" role="button">差し替える<input type="file" accept="image/*" name="phfile" data-d="${d}" data-swap="1" hidden></label><button type="button" class="btn ghost" data-a="phRm" data-d="${d}">外す</button><button type="button" class="btn pri" data-a="phBack">閉じる</button></div>`);
     phDb.getFull(d+'|day').then(async f=>{if(!f)return;const src=await phURL(f,'image/jpeg');const im=pane.querySelector('[data-ph=big] img');if(im&&phFrom&&phFrom.d===d)im.src=src}).catch(()=>{})},
+  /* 予定タブの月のマス：昨日までの写真のある日だけ。ほかは ''（今のマスのまま） */
+  calCell(d,ev,wd){if(!PH.on()||d>=today())return'';let img;
+    if(sample){const c=phSample(d);if(!c)return'';img=`<i class="phsq" style="background:${c}"></i>`}
+    else{const u=PH.thumb(d);if(!u)return'';img=`<img src="${u}" alt="">`}
+    /* 予定の札は出さない。期間の予定の帯だけ、今と同じ付け方で写真の下の端に細く */
+    const sp=ev.filter(isSpan).slice(0,4).map(p=>{const en=p.end||p.date,st=d===p.date,ed=d===en;return `<span class="ev span${st?' st':''}${ed?' en':''}${wd===0?' rs':''}${wd===6?' re':''}" style="background:${CAT[p.cat].c}"></span>`}).join('');
+    return `<button class="phc" data-a="phDay" data-d="${d}" data-ph="cell" aria-label="${jd(d)}${ev.length?'、'+ev.map(p=>esc(p.title)).join('、'):''}、写真あり">${img}<b class="num" style="${wd===0?'color:var(--warn)':wd===6?'color:#3a6fd8':''}">${Number(d.slice(8))}</b>${sp?`<span class="phsp">${sp}</span>`:''}</button>`},
+  /* 1日の評価の選んだ日の小さな写真（押すとその日のページ） */
+  small(d){if(!PH.on()||d>today())return'';let img;
+    if(sample){const c=phSample(d);if(!c||d>=today())return'';img=`<i class="phsq" style="background:${c}"></i>`}
+    else{PH.month(d.slice(0,7));const u=PH.thumb(d);if(!u)return'';img=`<img src="${u}" alt="">`}
+    return `<button type="button" class="phs" data-a="phDay" data-d="${d}" data-ph="small" aria-label="${jd(d)}の写真">${img}</button>`},
+  /* その日のページ：写真 → 一文 → 時間 → お金 → からだ */
+  dayPage(d){const T=today();if(d>T)d=T;const S0=phDaySum(d),so=S().sumOff;
+    let h=`<div class="phpg" data-ph="page" data-d="${d}"><div class="datenav" data-ph="sw" style="touch-action:pan-y"><button type="button" class="ib" data-a="phDay" data-d="${addD(d,-1)}" aria-label="前の日">‹</button><b>${jd(d)}</b><button type="button" class="ib" data-a="phDay" data-d="${addD(d,1)}" aria-label="次の日" ${d>=T?'disabled':''}>›</button></div>`;
+    const c=sample&&d<T?phSample(d):null,u=!sample&&PH.on()?PH.thumb(d):null;
+    h+=`<div class="phbig" data-ph="cover" data-ph-sw="1" style="touch-action:pan-y"${c||u?'':' hidden'}>${c?`<i class="phsq" style="background:${c}"></i>`:u?`<img src="${u}" alt="${jd(d)}の写真">`:''}</div>`;
+    const ln=so?(S0.sc!=null?S0.sc+'点':''):[S0.sc!=null?S0.sc+'点':'',S0.words.join('・')].filter(Boolean).join(' · ');
+    if(ln)h+=`<p class="phln num" data-ph="line">${ln}</p>`;
+    if(S0.top3.length)h+=`<h3 class="subh" data-ph="time">時間</h3><div class="phtm">${ringSVG(d,true)}<ul>${S0.top3.map(([k,m])=>`<li><span>${cdot(k)} ${esc(CAT[k]?CAT[k].n:'その他')}</span><b class="num">${dur(m)}</b></li>`).join('')}</ul></div>`;
+    if(S0.sp)h+=`<h3 class="subh" data-ph="money">お金</h3><div class="phmo"><span>支出</span><b class="num">${yen(S0.sp)}</b></div><p class="mute num" style="margin:2px 0 0">${S0.txTop.map(x=>esc(x.memo||MCN[x.mc]||'その他')+' '+yen(x.amt)).join(' · ')}</p>`;
+    if(S0.kg!=null||S0.gym)h+=`<h3 class="subh" data-ph="body">からだ</h3><p class="num" style="margin:2px 0 0;font-size:14px">${[S0.kg!=null?'体重 '+S0.kg.toFixed(1)+' kg':'',S0.gym?'トレーニング':''].filter(Boolean).join(' · ')}</p>`;
+    h+=`<div class="acts"><button type="button" class="btn" data-a="evEdit" data-d="${d}">直す</button><button type="button" class="btn ghost" data-a="goDay" data-d="${d}">予定と実際をくわしく ›</button></div></div>`;
+    open(h);
+    /* 見る用の写真は開いたときに1件だけ読む（読み終わるまでは一覧用を引きのばして出しておく） */
+    if(!sample&&PH.on()){PH.month(d.slice(0,7));phDb.getFull(d+'|day').then(async f=>{if(!f)return;const src=await phURL(f,'image/jpeg');const pg=pane.querySelector(`[data-ph=page][data-d="${d}"]`);if(!pg||!src)return;
+      const cv=pg.querySelector('[data-ph=cover]');cv.hidden=false;cv.innerHTML=`<img src="${src}" alt="${jd(d)}の写真">`}).catch(()=>{})}},
   /* 差し替えシートから元のシートへ戻る */
   back(){const f=phFrom;phFrom=null;if(!f)return close();if(f.from==='dc')dayClose(4);else if(f.from==='page'&&PH.dayPage)PH.dayPage(f.d);else evForm(f.d)},
   /* すべての記録を削除：写真も消す */
@@ -128,6 +164,15 @@ PH={ok:false,n:0,b:0,
 };
 
 let phFrom=null;
+/* 見本（サンプル表示）：昨日までのいくつかの日に単色の四角。写真風の絵・グラデーションは使わない */
+const PH_SQ=['#c9a27e','#8fa89b','#9b8fb5','#c48b8b'];
+const phSample=d=>{const n=dn(d);return [0,1,3].includes(n%5)?PH_SQ[n%4]:null};
+/* その日のページの中身。新しい計算は作らず、今ある計算を呼ぶだけ */
+function phDaySum(d){const o=evGet(d),lo=dn(d)*1440,hi=Math.min(lo+1440,nowAbs());
+  const at=hi>lo?catTotals(entriesIn(lo,hi),lo,hi):{},top3=Object.entries(at).filter(([k])=>k!=='sleep'&&k!=='free').sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const tx=all('tx').filter(x=>x.type==='out'&&x.date===d).sort((a,b)=>b.amt-a.amt),sp=tx.reduce((a,x)=>a+x.amt,0);
+  const w=items.get('w:'+d),gym=all('wo').filter(x=>x.date===d).length;
+  return{sc:o&&o.sc!=null?o.sc:null,words:evWords(o),top3,sp,txTop:tx.slice(0,2),kg:w?w.kg:null,gym}}
 /* ---------- 操作 ---------- */
 Object.assign(act,{
   /* 写真を使う：押した瞬間に切りかえ（設定の「保存」とは別）。写真は消さない */
@@ -136,10 +181,18 @@ Object.assign(act,{
   /* 写真の入った枠を押す → 差し替える／外す */
   phEdit:d=>{const from=pane.querySelector('.dcdots')?'dc':pane.querySelector('[data-ph=page]')?'page':'ev';PH.editSheet(d.d,from)},
   phBack:()=>PH.back(),
+  /* その日のページを開く（カレンダーの写真・選んだ日の写真・‹ ›） */
+  phDay:d=>{if(!d.d||d.d>today())return;PH.dayPage(d.d)},
   /* 外す：確認の質問は出さない。直後に「元に戻す」 */
   phRm:async d=>{const day=d.d;let prev=null;try{prev=await PH.remove(day,'day')}catch(e){toast('保存できませんでした');return}
     PH.back();toast('外しました',()=>{PH.restore(day,'day',prev).catch(()=>toast('保存できませんでした'))})}
 });
+/* その日のページ：見出しと写真の所を左右にスワイプで前後の日へ（縦はシートを下に引いて閉じる） */
+{let sw=null;
+  document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-ph=page] [data-ph=sw],[data-ph=page] [data-ph=cover]');sw=t?{x:e.clientX,y:e.clientY}:null});
+  document.addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)<=50||Math.abs(dy)>Math.abs(dx))return;
+    const pg=pane.querySelector('[data-ph=page]');if(!pg)return;const n=addD(pg.dataset.d,dx>0?-1:1);if(n>today())return;PH.dayPage(n)});
+  document.addEventListener('pointercancel',()=>{sw=null})}
 /* 写真を選んだとき（バックアップの読み込み name="file" とは別の名前） */
 document.addEventListener('change',async e=>{const i=e.target;if(i.name!=='phfile'||!i.files||!i.files[0])return;
   const d=i.dataset.d,file=i.files[0],swap=i.dataset.swap==='1';i.value='';/* 同じ写真をもう一度選べるように */
