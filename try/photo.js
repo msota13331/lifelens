@@ -82,6 +82,11 @@ const phCSS=document.createElement('style');phCSS.textContent=`
 .phtm li,.phmo{display:flex;justify-content:space-between;gap:8px}.phmo{font-size:14px}
 
 .phbig{margin:6px 0 4px;border-radius:14px;overflow:hidden;background:var(--p2)}.phbig img{width:100%;max-height:56vh;object-fit:contain;display:block}
+.phpg button.phbig,.phpg label.phbig{display:block;width:100%;border:0;padding:0;cursor:pointer;position:relative;color:var(--sub)}
+.phpg .phbig.phadd{display:flex;flex-direction:column;align-items:center;justify-content:center;height:112px;border:1px solid var(--ln)}
+.phadd>span{font-size:26px;line-height:1;color:var(--ink)}.phadd>small{font-size:11px;font-weight:700;margin-top:4px}
+.phbig.busy::after{content:"";position:absolute;left:50%;top:50%;margin:-10px 0 0 -10px;width:20px;height:20px;border-radius:50%;border:2px solid var(--ln);border-top-color:var(--ink);animation:phspin .8s linear infinite}
+.phw{display:block;width:20px;height:20px;border-radius:5px;overflow:hidden;font-style:normal}.phw img,.phw .phsq{width:100%;height:100%;object-fit:cover;display:block}
 `;document.head.append(phCSS);
 
 /* ---------- 写真の係 ---------- */
@@ -121,11 +126,31 @@ PH={ok:false,n:0,b:0,
   /* 一覧用の画像（まだ読んでいなければ null） */
   thumb(d){const mp=phMon.get(d.slice(0,7));return mp&&mp.get(d)||null},
   /* ⑤・直すの「今日の1枚」の枠。未来の日・サンプル表示中は出さない */
-  frame(d){if(!PH.on()||sample||d>today())return'';PH.month(d.slice(0,7));const u=PH.thumb(d),busy=phBusy.has(d)?' busy':'',ev=d===today()?'':' phev';
+  frame(d){if(!PH.on()||d>today())return'';
+    if(sample)return `<button type="button" class="phf${d===today()?'':' phev'}" data-ph="frame" data-d="${d}" data-a="phSmp" aria-label="${d===today()?'今日の1枚':jd(d)+'の写真'}"><span aria-hidden="true">＋</span>${d===today()?'<small>今日の1枚</small>':''}</button>`;/* サンプル中は保存しない */
+    PH.month(d.slice(0,7));const u=PH.thumb(d),busy=phBusy.has(d)?' busy':'',ev=d===today()?'':' phev';
     if(u)return `<button type="button" class="phf has${busy}${ev}" data-ph="frame" data-d="${d}" data-a="phEdit" aria-label="${d===today()?'今日の1枚':jd(d)+'の写真'}"><img src="${u}" alt=""></button>`;
     return `<label class="phf${busy}${ev}" data-ph="frame" data-d="${d}" role="button" aria-label="${d===today()?'今日の1枚':jd(d)+'の写真'}"><span aria-hidden="true">${busy?'':'＋'}</span>${d===today()&&!busy?'<small>今日の1枚</small>':''}<input type="file" accept="image/*" name="phfile" data-d="${d}" hidden></label>`},
   /* 開いているシートの中の同じ日の枠だけを描き直す（シートを作り直さないのでスクロールが飛ばない） */
-  paint(d){pane.querySelectorAll(`[data-ph=frame][data-d="${d}"]`).forEach(el=>{const t=document.createElement('template');t.innerHTML=PH.frame(d);el.replaceWith(t.content)})},
+  paint(d){pane.querySelectorAll(`[data-ph=frame][data-d="${d}"]`).forEach(el=>{const t=document.createElement('template');t.innerHTML=PH.frame(d);el.replaceWith(t.content)});
+    if(pane.querySelector(`[data-ph=page][data-d="${d}"] [data-ph=cover]`)){phCoverSet(d);if(!sample&&PH.thumb(d)&&!phBusy.has(d))phFull(d)}},
+  /* その日のページの写真の場所。src：見る用の大きい写真（なければ一覧用）。
+     写真あり→押すと差し替える／外す。なし→「＋」で選ぶ。サンプル中は押すとお知らせだけ。「写真を使う」がオフなら出さない */
+  cover(d,src){const T=today(),lb=d===T?'今日の1枚':'この日の1枚',al=jd(d)+'の写真';
+    if(!PH.on()||d>T)return `<div class="phbig" data-ph="cover" hidden></div>`;
+    if(sample){const c=d<T?phSample(d):null;
+      return c?`<button type="button" class="phbig" data-ph="cover" data-a="phSmp" aria-label="${al}"><i class="phsq" style="background:${c}"></i></button>`
+        :`<button type="button" class="phbig phadd" data-ph="cover" data-a="phSmp" aria-label="${al}"><span aria-hidden="true">＋</span><small>${lb}</small></button>`}
+    const u=src||PH.thumb(d),busy=phBusy.has(d)?' busy':'';
+    if(u)return `<button type="button" class="phbig${busy}" data-ph="cover" data-a="phEdit" data-d="${d}" aria-label="${al}"><img src="${u}" alt="${al}"></button>`;
+    return `<label class="phbig phadd${busy}" data-ph="cover" data-d="${d}" role="button" aria-label="${al}"><span aria-hidden="true">${busy?'':'＋'}</span>${busy?'':`<small>${lb}</small>`}<input type="file" accept="image/*" name="phfile" data-d="${d}" hidden></label>`},
+  /* 「‹ 戻る」：その日のページから「予定と実際をくわしく」で移ったときだけ。別のタブ・別の日・月に戻ったら消す */
+  retCheck(){if(phRet&&!(tab==='plan'&&sub.plan==='cal'&&calOpen&&sel===phRet))phRet=null},
+  retBtn(){return phRet?`<div style="margin:-4px 0 4px"><button type="button" class="link" data-a="phRet" data-ph="ret" style="font-size:16px;min-height:36px">‹ 戻る</button></div>`:''},
+  /* 予定タブの週の帯：昨日までの写真のある日に小さな四角。写真が1枚もなければ何も出さない（高さを変えない） */
+  wk(d){if(!PH.on()||(!sample&&!PH.n))return'';let x='';
+    if(d<today()){if(sample){const c=phSample(d);if(c)x=`<i class="phsq" style="background:${c}"></i>`}else{PH.month(d.slice(0,7));const u=PH.thumb(d);if(u)x=`<img src="${u}" alt="">`}}
+    return `<em class="phw" data-ph="wk" aria-hidden="true">${x}</em>`},
   /* 差し替える・外すのシート。from：どこから来たか（dc＝⑤／ev＝直す／page＝その日のページ） */
   editSheet(d,from){phFrom={d,from};const u=PH.thumb(d);
     open(`<h2>${jd(d)}</h2><div class="phbig" data-ph="big">${u?`<img src="${u}" alt="${jd(d)}の写真">`:''}</div><div class="acts"><label class="btn" data-ph="swap" role="button">差し替える<input type="file" accept="image/*" name="phfile" data-d="${d}" data-swap="1" hidden></label><button type="button" class="btn ghost" data-a="phRm" data-d="${d}">外す</button><button type="button" class="btn pri" data-a="phBack">閉じる</button></div>`);
@@ -145,8 +170,8 @@ PH={ok:false,n:0,b:0,
   /* その日のページ：写真 → 一文 → 時間 → お金 → からだ */
   dayPage(d){const T=today();if(d>T)d=T;const S0=phDaySum(d),so=S().sumOff;
     let h=`<div class="phpg" data-ph="page" data-d="${d}"><div class="datenav" data-ph="sw" style="touch-action:pan-y"><button type="button" class="ib" data-a="phDay" data-d="${addD(d,-1)}" aria-label="前の日">‹</button><b>${jd(d)}</b><button type="button" class="ib" data-a="phDay" data-d="${addD(d,1)}" aria-label="次の日" ${d>=T?'disabled':''}>›</button></div>`;
-    const c=sample&&d<T?phSample(d):null,u=!sample&&PH.on()?PH.thumb(d):null;
-    h+=`<div class="phbig" data-ph="cover" data-ph-sw="1" style="touch-action:pan-y"${c||u?'':' hidden'}>${c?`<i class="phsq" style="background:${c}"></i>`:u?`<img src="${u}" alt="${jd(d)}の写真">`:''}</div>`;
+    if(!sample&&PH.on())PH.month(d.slice(0,7));
+    h+=PH.cover(d);
     const ln=so?(S0.sc!=null?S0.sc+'点':''):[S0.sc!=null?S0.sc+'点':'',S0.words.join('・')].filter(Boolean).join(' · ');
     if(ln)h+=`<p class="phln num" data-ph="line">${ln}</p>`;
     if(S0.top3.length)h+=`<h3 class="subh" data-ph="time">時間</h3><div class="phtm">${ringSVG(d,true)}<ul>${S0.top3.map(([k,m])=>`<li><span>${cdot(k)} ${esc(CAT[k]?CAT[k].n:'その他')}</span><b class="num">${dur(m)}</b></li>`).join('')}</ul></div>`;
@@ -155,15 +180,19 @@ PH={ok:false,n:0,b:0,
     h+=`<div class="acts"><button type="button" class="btn" data-a="evEdit" data-d="${d}">直す</button><button type="button" class="btn ghost" data-a="goDay" data-d="${d}">予定と実際をくわしく ›</button></div></div>`;
     open(h);
     /* 見る用の写真は開いたときに1件だけ読む（読み終わるまでは一覧用を引きのばして出しておく） */
-    if(!sample&&PH.on()){PH.month(d.slice(0,7));phDb.getFull(d+'|day').then(async f=>{if(!f)return;const src=await phURL(f,'image/jpeg');const pg=pane.querySelector(`[data-ph=page][data-d="${d}"]`);if(!pg||!src)return;
-      const cv=pg.querySelector('[data-ph=cover]');cv.hidden=false;cv.innerHTML=`<img src="${src}" alt="${jd(d)}の写真">`}).catch(()=>{})}},
+    if(!sample&&PH.on())phFull(d)},
   /* 差し替えシートから元のシートへ戻る */
   back(){const f=phFrom;phFrom=null;if(!f)return close();if(f.from==='dc')dayClose(4);else if(f.from==='page'&&PH.dayPage)PH.dayPage(f.d);else evForm(f.d)},
   /* すべての記録を削除：写真も消す */
   wipe(){if(!PH.ok)return;phDb.clear().then(()=>{PH.n=0;PH.b=0;render()}).catch(()=>{})}
 };
 
-let phFrom=null;
+let phFrom=null,phRet=null;/* phRet：「‹ 戻る」で開き直す日 */
+/* その日のページの写真の場所だけを作り直す（スワイプ用の印も付け直す） */
+function phCoverSet(d,src){const cv=pane.querySelector(`[data-ph=page][data-d="${d}"] [data-ph=cover]`);if(!cv)return;
+  const t=document.createElement('template');t.innerHTML=PH.cover(d,src);const n=t.content.firstElementChild;n.style.touchAction='pan-y';cv.replaceWith(n)}
+/* 見る用の大きい写真を1件だけ読んで、その日のページに出す（読み終わるまでは一覧用を引きのばして出しておく） */
+function phFull(d){phDb.getFull(d+'|day').then(async f=>{if(!f)return;const src=await phURL(f,'image/jpeg');if(src&&!phBusy.has(d))phCoverSet(d,src)}).catch(()=>{})}
 /* 見本（サンプル表示）：昨日までのいくつかの日に単色の四角。写真風の絵・グラデーションは使わない */
 const PH_SQ=['#c9a27e','#8fa89b','#9b8fb5','#c48b8b'];
 const phSample=d=>{const n=dn(d);return [0,1,3].includes(n%5)?PH_SQ[n%4]:null};
@@ -181,12 +210,18 @@ Object.assign(act,{
   /* 写真の入った枠を押す → 差し替える／外す */
   phEdit:d=>{const from=pane.querySelector('.dcdots')?'dc':pane.querySelector('[data-ph=page]')?'page':'ev';PH.editSheet(d.d,from)},
   phBack:()=>PH.back(),
+  /* サンプル中に写真の枠を押したとき：お知らせだけ（何も保存しない） */
+  phSmp:()=>toast('自分の記録を始めると使えます'),
+  /* 「‹ 戻る」：同じ日のその日のページを開き直す */
+  phRet:()=>{const d=phRet;if(d&&d<=today())PH.dayPage(d)},
   /* その日のページを開く（カレンダーの写真・選んだ日の写真・‹ ›） */
   phDay:d=>{if(!d.d||d.d>today())return;PH.dayPage(d.d)},
   /* 外す：確認の質問は出さない。直後に「元に戻す」 */
   phRm:async d=>{const day=d.d;let prev=null;try{prev=await PH.remove(day,'day')}catch(e){toast('保存できませんでした');return}
     PH.back();toast('外しました',()=>{PH.restore(day,'day',prev).catch(()=>toast('保存できませんでした'))})}
 });
+/* 「予定と実際をくわしく」：その日のページから移ったときだけ「‹ 戻る」を出す印を付ける（移る仕組みは本体のまま） */
+{const goDay0=act.goDay;act.goDay=d=>{phRet=sh.classList.contains('open')&&pane.querySelector('[data-ph=page]')&&d.d?d.d:null;goDay0(d)}}
 /* その日のページ：見出しと写真の所を左右にスワイプで前後の日へ（縦はシートを下に引いて閉じる） */
 {let sw=null;
   document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-ph=page] [data-ph=sw],[data-ph=page] [data-ph=cover]');sw=t?{x:e.clientX,y:e.clientY}:null});

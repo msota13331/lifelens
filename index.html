@@ -659,8 +659,8 @@ const alldayBar=d=>{const l=alldayList(d);return l.length?`<div class="card" sty
 function dayView(){
   const T=today(),w0=addD(sel,-wday(sel)),wk=Array.from({length:7},(_,i)=>addD(w0,i));
   const dots={};wk.forEach(d=>dots[d]=calEvents(d).map(p=>p.cat));
-  let h=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="link" data-a="calBack" style="font-size:16px">‹ ${Number(sel.slice(5,7))}月</button>${sel!==T?`<button class="btn sm ghost" data-a="calToday">今日</button>`:''}</div>`;
-  h+=`<div class="card" id="wkstrip" style="padding:10px 8px;touch-action:pan-y"><div class="cal">${[...WD].map(w=>`<small>${w}</small>`).join('')}${wk.map(d=>`<button class="${d===T?'td':''} ${d===sel?'sl':''}" data-a="pick" data-d="${d}" aria-label="${jd(d)}" aria-pressed="${d===sel}"><b class="num">${Number(d.slice(8))}</b><u>${(dots[d]||[]).slice(0,3).map(c=>`<i style="background:${CAT[c].c}"></i>`).join('')}</u></button>`).join('')}</div></div>`;
+  let h=`${PH?PH.retBtn():''/* 写真の試作：その日のページから来たときだけ「‹ 戻る」（お試し版だけ） */}<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="link" data-a="calBack" style="font-size:16px">‹ ${Number(sel.slice(5,7))}月</button>${sel!==T?`<button class="btn sm ghost" data-a="calToday">今日</button>`:''}</div>`;
+  h+=`<div class="card" id="wkstrip" style="padding:10px 8px;touch-action:pan-y"><div class="cal">${[...WD].map(w=>`<small>${w}</small>`).join('')}${wk.map(d=>`<button class="${d===T?'td':''} ${d===sel?'sl':''}" data-a="pick" data-d="${d}" aria-label="${jd(d)}" aria-pressed="${d===sel}"><b class="num">${Number(d.slice(8))}</b><u>${(dots[d]||[]).slice(0,3).map(c=>`<i style="background:${CAT[c].c}"></i>`).join('')}</u>${PH?PH.wk(d):''/* 写真の試作：写真のある日は小さな四角（お試し版だけ） */}</button>`).join('')}</div></div>`;
   h+=alldayBar(sel);
   if(sel<=T){h+=pastDay(sel);const n=nowAbs(),fut=sel===T?planList(sel).filter(p=>p.a>=n):[];
     h+=`<div class="card"><div class="hd"><h2>${fut.length?'これからの予定':'予定を追加'}</h2><button class="btn sm pri" data-a="planForm" data-d="${sel}">＋ 予定</button></div>${fut.map(p=>`<button class="li" style="width:100%;text-align:left" data-a="${p.routine?'routines':'editPlan'}" data-id="${esc(p.id)}"><span class="num" style="width:50px;font-size:14px;font-weight:600">${hm(p.a)}</span>${cdot(p.cat)}<span class="t"><b>${esc(p.title)}</b><i>${p.routine?'くり返し · ':''}${dur(p.b-p.a)}${p.rem?' · 🔔'+remTxt(p.rem):''}</i></span></button>`).join('')}</div>`;}
@@ -1145,6 +1145,7 @@ function vSession(s){
 }
 
 function render(){applyCats();
+  PH&&PH.retCheck();/* 写真の試作：「‹ 戻る」を消すかどうか（お試し版だけ） */
   if(!loaded)return;
   applyAcc();
   const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view form');
