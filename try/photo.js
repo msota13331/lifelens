@@ -54,6 +54,27 @@ async function phShrink(file){
     return{thumb,full,w,h}}
   finally{URL.revokeObjectURL(u)}}
 
+/* ---------- 覚えておく：月ごとの一覧用の画像（'2026-12' → Map(日付 → data: の文字)） ---------- */
+const phMon=new Map(),phLoad=new Set(),phBusy=new Set();
+const phMonAdd=(m,n)=>{const[y,mo]=m.split('-').map(Number);return ymd(new Date(y,mo-1+n,1)).slice(0,7)};
+async function phLoadMonth(m){phLoad.add(m);let mp=new Map();
+  try{const L=await phDb.month(m);for(const o of L)if(o.slot==='day'){const u=await phURL(o.thumb,o.type);if(u)mp.set(o.date,u)}}catch(e){}
+  phLoad.delete(m);phMon.delete(m);phMon.set(m,mp);/* 新しく読んだ月を後ろに */
+  while(phMon.size>6){const k=phMon.keys().next().value;phMon.delete(k)}/* 古い月から手放す */
+  return mp}
+
+/* ---------- 見た目（お試し版だけ。色・大きさの値はここだけ） ---------- */
+const phCSS=document.createElement('style');phCSS.textContent=`
+.phf{width:64px;height:64px;flex:none;border-radius:14px;background:var(--p2);border:1px solid var(--ln);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;overflow:hidden;position:relative;padding:0;color:var(--sub)}
+.phf>span{font-size:22px;line-height:1;color:var(--ink)}.phf>small{font-size:10.5px;font-weight:700;margin-top:3px;white-space:nowrap}
+.phf.has{border:0;background:none}.phf img{width:100%;height:100%;object-fit:cover;display:block}
+.phf.busy::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:2px solid var(--ln);border-top-color:var(--ink);animation:phspin .8s linear infinite}
+@keyframes phspin{to{transform:rotate(360deg)}}
+.dchd:has(.phf){display:flex;align-items:center;gap:12px;text-align:left!important}.dchd:has(.phf)>div{flex:1}.dchd:has(.phf)>div>div{margin:0 0 6px!important}.dchd:has(.phf) p{margin-bottom:0!important}.dchd:has(.phf){margin-bottom:12px}
+.phev{margin:10px 0 2px}
+.phbig{margin:6px 0 4px;border-radius:14px;overflow:hidden;background:var(--p2)}.phbig img{width:100%;max-height:56vh;object-fit:contain;display:block}
+`;document.head.append(phCSS);
+
 /* ---------- 写真の係 ---------- */
 PH={ok:false,n:0,b:0,
   /* 使える（IndexedDB が開けた）かつ「写真を使う」がオン */
@@ -70,7 +91,7 @@ PH={ok:false,n:0,b:0,
   backupNote(){return PH.ok?`<p class="mute" data-ph="note" style="margin:8px 0 0">写真はバックアップに入りません</p>`:''},
   /* 写真を1枚入れる（⑤と「直す」で同じものを使う）。縮めて2つの大きさを1回で書く。前の1件を返す（元に戻す用） */
   async put(d,slot,file){
-    const z=await phShrink(file);/* 読めない画像はここで失敗する */
+    const z=await phShrink(file).catch(er=>{const x=new Error('read');x.ph='read';throw x});/* 読めない画像はここで失敗する */
     const id=d+'|'+slot,prev=await PH.snap(id),n=new Date(),at=ymd(n)+'T'+pad(n.getHours())+':'+pad(n.getMinutes());
     const tb=await z.thumb.arrayBuffer(),fb=await z.full.arrayBuffer();/* Blob のままでは保存しない（上の phURL の説明） */
     const rec={id,date:d,slot,thumb:tb,type:'image/jpeg',w:z.w,h:z.h,bytes:tb.byteLength+fb.byteLength,at,v:1};
@@ -83,17 +104,52 @@ PH={ok:false,n:0,b:0,
   async restore(d,slot,prev){if(prev&&prev.f)await phDb.put(prev.t,prev.f);else await phDb.del(d+'|'+slot);await PH.after(d)},
   /* 書いたあと：数を数え直し、覚えている月の画像を入れかえ、描き直す */
   async after(d){await PH.count();await PH.reload(d.slice(0,7));render();if(PH.paint)PH.paint(d)},
-  async reload(m){},
+  /* 月を読み直す（覚えていた月だけ） */
+  async reload(m){if(phMon.has(m))await phLoadMonth(m)},
+  /* その月（と前後の月）の一覧用をまだ読んでいなければ読み始める。読み終わったら描き直す */
+  month(m){if(!PH.on()||sample)return;for(const mm of [m,phMonAdd(m,-1),phMonAdd(m,1)]){if(phMon.has(mm)||phLoad.has(mm))continue;
+    phLoadMonth(mm).then(mp=>{if(!mp.size)return;render();mp.forEach((u,d)=>PH.paint(d))})}},
+  /* 一覧用の画像（まだ読んでいなければ null） */
+  thumb(d){const mp=phMon.get(d.slice(0,7));return mp&&mp.get(d)||null},
+  /* ⑤・直すの「今日の1枚」の枠。未来の日・サンプル表示中は出さない */
+  frame(d){if(!PH.on()||sample||d>today())return'';PH.month(d.slice(0,7));const u=PH.thumb(d),busy=phBusy.has(d)?' busy':'',ev=d===today()?'':' phev';
+    if(u)return `<button type="button" class="phf has${busy}${ev}" data-ph="frame" data-d="${d}" data-a="phEdit" aria-label="${d===today()?'今日の1枚':jd(d)+'の写真'}"><img src="${u}" alt=""></button>`;
+    return `<label class="phf${busy}${ev}" data-ph="frame" data-d="${d}" role="button" aria-label="${d===today()?'今日の1枚':jd(d)+'の写真'}"><span aria-hidden="true">${busy?'':'＋'}</span>${d===today()&&!busy?'<small>今日の1枚</small>':''}<input type="file" accept="image/*" name="phfile" data-d="${d}" hidden></label>`},
+  /* 開いているシートの中の同じ日の枠だけを描き直す（シートを作り直さないのでスクロールが飛ばない） */
+  paint(d){pane.querySelectorAll(`[data-ph=frame][data-d="${d}"]`).forEach(el=>{const t=document.createElement('template');t.innerHTML=PH.frame(d);el.replaceWith(t.content)})},
+  /* 差し替える・外すのシート。from：どこから来たか（dc＝⑤／ev＝直す／page＝その日のページ） */
+  editSheet(d,from){phFrom={d,from};const u=PH.thumb(d);
+    open(`<h2>${jd(d)}</h2><div class="phbig" data-ph="big">${u?`<img src="${u}" alt="${jd(d)}の写真">`:''}</div><div class="acts"><label class="btn" data-ph="swap" role="button">差し替える<input type="file" accept="image/*" name="phfile" data-d="${d}" data-swap="1" hidden></label><button type="button" class="btn ghost" data-a="phRm" data-d="${d}">外す</button><button type="button" class="btn pri" data-a="phBack">閉じる</button></div>`);
+    phDb.getFull(d+'|day').then(async f=>{if(!f)return;const src=await phURL(f,'image/jpeg');const im=pane.querySelector('[data-ph=big] img');if(im&&phFrom&&phFrom.d===d)im.src=src}).catch(()=>{})},
+  /* 差し替えシートから元のシートへ戻る */
+  back(){const f=phFrom;phFrom=null;if(!f)return close();if(f.from==='dc')dayClose(4);else if(f.from==='page'&&PH.dayPage)PH.dayPage(f.d);else evForm(f.d)},
   /* すべての記録を削除：写真も消す */
   wipe(){if(!PH.ok)return;phDb.clear().then(()=>{PH.n=0;PH.b=0;render()}).catch(()=>{})}
 };
 
+let phFrom=null;
 /* ---------- 操作 ---------- */
 Object.assign(act,{
   /* 写真を使う：押した瞬間に切りかえ（設定の「保存」とは別）。写真は消さない */
   phOn:(d,el)=>{const off=PH.on();try{off?localStorage.setItem(PH_OFF,'1'):localStorage.removeItem(PH_OFF)}catch(e){}
-    if(el){el.classList.toggle('on',!off);el.setAttribute('aria-pressed',String(!off));el.textContent=off?'オフ':'オン'}render()}
+    if(el){el.classList.toggle('on',!off);el.setAttribute('aria-pressed',String(!off));el.textContent=off?'オフ':'オン'}render()},
+  /* 写真の入った枠を押す → 差し替える／外す */
+  phEdit:d=>{const from=pane.querySelector('.dcdots')?'dc':pane.querySelector('[data-ph=page]')?'page':'ev';PH.editSheet(d.d,from)},
+  phBack:()=>PH.back(),
+  /* 外す：確認の質問は出さない。直後に「元に戻す」 */
+  phRm:async d=>{const day=d.d;let prev=null;try{prev=await PH.remove(day,'day')}catch(e){toast('保存できませんでした');return}
+    PH.back();toast('外しました',()=>{PH.restore(day,'day',prev).catch(()=>toast('保存できませんでした'))})}
 });
+/* 写真を選んだとき（バックアップの読み込み name="file" とは別の名前） */
+document.addEventListener('change',async e=>{const i=e.target;if(i.name!=='phfile'||!i.files||!i.files[0])return;
+  const d=i.dataset.d,file=i.files[0],swap=i.dataset.swap==='1';i.value='';/* 同じ写真をもう一度選べるように */
+  if(!d||!PH.on())return;
+  if(swap)PH.back();/* 差し替えは元のシートに戻ってから回る印を出す */
+  phBusy.add(d);PH.paint(d);let prev=null;
+  try{prev=await PH.put(d,'day',file)}
+  catch(er){phBusy.delete(d);PH.paint(d);toast(er&&er.ph==='read'?'この写真は読み込めませんでした':'保存できませんでした');return}
+  phBusy.delete(d);PH.paint(d);
+  if(prev)toast('差し替えました',()=>{PH.restore(d,'day',prev).catch(()=>toast('保存できませんでした'))})});/* 初めて入れたときはお知らせを出さない */
 
 /* テストから写真の係を見るための入口（お試し版だけ） */
 window.__llPhoto={PH,phDb};

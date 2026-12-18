@@ -7,6 +7,10 @@
 #  5) 縮小：見る用は長い辺1280px以下・一覧用240×240・縦の写真は縦のまま・Exif／GPS が残らない（ArrayBuffer で保存）
 #  6) 設定：「写真を使う」オフで部品が消え、IndexedDB を読まない。オンで戻る
 #  7) 開き直しても写真が残る  8) すべての記録を削除で写真も消える
+#  ---- 作業2（入れる） ----
+#  9) ⑤の枠 → 写真を選ぶ で入る（お知らせなし）。触らずに閉じると何も保存しない。サンプル表示中は枠を出さない
+# 10) 差し替える／外す → 元に戻す。点の「取り消す」と写真は別。差し替えシートを閉じると元のシートへ
+# 11) 直す：過去の日に入る・未来の日は枠なし  12) 読めない画像は保存しない  13) iPhone SE で「閉じる」が見える
 import os,sys,json
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from photo_util import *
@@ -92,5 +96,67 @@ with sync_playwright() as p:
     pg.click('.setbtn');pg.wait_for_timeout(200);pg.click('#pane [data-a=wipeAsk]');pg.wait_for_timeout(150);pg.click('#pane [data-a=wipeYes]');pg.wait_for_timeout(400)
     assert count_db(pg)==0 and pg.evaluate("localStorage.getItem('lifelens-try-v1')")=='[]'
     c.close()
+    # ---- 9) ⑤の枠から入れる ----
+    c,pg=ctx(b,errs);load(pg,TRY,None,'2026-12-18T21:00:00+09:00')  # サンプル表示
+    to_step4(pg);assert pg.locator('[data-ph]').count()==0,'サンプル表示中に枠が出た';pg.click('#pane [data-a=dcEnd]')
+    pg.evaluate("d=>localStorage.setItem('lifelens-try-v1',d)",json.dumps(base));pg.reload();pg.wait_for_timeout(700)
+    to_step4(pg);fr=pg.locator('#pane [data-ph=frame][data-d="2026-12-18"]')
+    assert fr.inner_text().replace('\n','')=='＋今日の1枚' and pg.locator('#pane .dcdots i').count()==5
+    pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(200);assert count_db(pg)==0  # 触らずに閉じても何も保存しない
+    to_step4(pg);frame_put(pg,'2026-12-18',JPG);wait_count(pg,1);pg.wait_for_timeout(200)
+    assert pg.locator('#pane [data-ph=frame] img').count()==1 and pg.locator('#pane .dcdots').count()==1
+    assert 'on' not in (pg.locator('#toast').get_attribute('class') or '')  # 保存のお知らせは出さない
+    r=read_db(pg,'2026-12-18|day');assert r['id']=='2026-12-18|day' and r['slot']=='day';b1=r['bytes']
+    shot(pg,'t32_dc_photo')
+    # ---- 10) 差し替える／外す／元に戻す ----
+    pg.click('#pane [data-a=evW][data-ax=x][data-v="1"]');pg.wait_for_timeout(100)
+    pg.click('#pane [data-ph=frame]');pg.wait_for_timeout(300)
+    assert pg.locator('#pane [data-ph=big] img').count()==1 and pg.locator('#pane [data-a=phRm]').count()==1
+    assert '？' not in pg.locator('#pane').inner_text()  # 確認の質問は出さない
+    pg.click('#pane [data-a=phBack]');pg.wait_for_timeout(200);assert pg.locator('#pane .dcdots').count()==1  # ⑤に戻る
+    J2=make_jpeg(b,800,600,False)
+    pg.click('#pane [data-ph=frame]');pg.wait_for_timeout(200)
+    with pg.expect_file_chooser() as fc:pg.click('#pane [data-ph=swap]')
+    fc.value.set_files(files(J2));pg.wait_for_function("document.querySelector('#toast').textContent.includes('差し替えました')",timeout=5000)
+    pg.wait_for_timeout(200);r=read_db(pg,'2026-12-18|day');assert r['bytes']!=b1 and (r['w'],r['h'])==(800,600)
+    assert pg.locator('#pane .dcdots').count()==1
+    pg.click('#toast button');pg.wait_for_timeout(500);r=read_db(pg,'2026-12-18|day');assert r['bytes']==b1 and (r['w'],r['h'])==(960,1280),'元に戻らない'
+    pg.click('#pane [data-ph=frame]');pg.wait_for_timeout(200);pg.click('#pane [data-a=phRm]');pg.wait_for_timeout(400)
+    assert count_db(pg)==0 and '外しました' in pg.locator('#toast').inner_text() and pg.locator('#pane .dcdots').count()==1
+    assert pg.locator('#pane [data-ph=frame] img').count()==0
+    tr=json.loads(pg.evaluate("localStorage.getItem('lifelens-try-v1')"));assert any(o['id']=='day:2026-12-18' and o.get('x')==1 for o in tr)  # 写真を外しても評価は残る
+    pg.click('#toast button');pg.wait_for_timeout(500);assert count_db(pg)==1 and read_db(pg,'2026-12-18|day')['bytes']==b1
+    pg.wait_for_timeout(200);assert pg.locator('#pane [data-ph=frame] img').count()==1
+    tap=pg.locator('#pane .scl').bounding_box();pg.mouse.click(tap['x']+tap['width']/2,tap['y']+tap['height']/2);pg.wait_for_timeout(150)
+    pg.click('#pane [data-a=evClr]');pg.wait_for_timeout(200);assert count_db(pg)==1  # 点の「取り消す」で写真は消えない
+    pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(200)
+    # ---- 11) 直す：過去の日 ----
+    pg.click('nav [data-tab=review]');pg.click('.seg [data-v=eval]');pg.wait_for_timeout(200)
+    pg.evaluate("()=>{const b=document.createElement('button');b.dataset.a='evEdit';b.dataset.d='2026-12-15';b.id='t';document.body.append(b);b.click();b.remove()}");pg.wait_for_timeout(200)
+    assert pg.locator('#pane [data-ph=frame][data-d="2026-12-15"]').inner_text().strip()=='＋'
+    frame_put(pg,'2026-12-15',J2);wait_count(pg,2);pg.wait_for_timeout(200);assert pg.locator('#pane [data-ph=frame] img').count()==1
+    pg.click('#pane [data-ph=frame]');pg.wait_for_timeout(200);pg.click('#pane [data-a=phBack]');pg.wait_for_timeout(200)
+    assert pg.locator('#pane [data-evbox="2026-12-15"]').count()==1  # 直すに戻る
+    assert pg.evaluate("window.__llPhoto.PH.frame('2026-12-19')")==''  # 未来の日は枠なし
+    pg.click('#pane [data-a=close]')
+    # ---- 12) 読めない画像 ----
+    pg.click('nav [data-tab=today]');pg.wait_for_timeout(150);to_step4(pg);pg.click('#pane [data-ph=frame]');pg.wait_for_timeout(200);pg.click('#pane [data-a=phRm]');pg.wait_for_timeout(300);assert count_db(pg)==1
+    with pg.expect_file_chooser() as fc:pg.click('#pane [data-ph=frame]')
+    fc.value.set_files([{'name':'x.heic','mimeType':'image/heic','buffer':b'not an image'}])
+    pg.wait_for_function("document.querySelector('#toast').textContent.includes('この写真は読み込めませんでした')",timeout=5000)
+    assert count_db(pg)==1 and pg.locator('#pane [data-ph=frame] img').count()==0
+    assert pg.locator('#pane [data-ph=frame] input').get_attribute('accept')=='image/*' and pg.locator('#pane [data-ph=frame] input').get_attribute('capture') is None
+    c.close()
+    # ---- 13) iPhone SE（ホーム画面から開いたとき 375×647）で⑤の「閉じる」が画面に入る。枠で高さが増えない ----
+    def dc_bottom(url,w,h):
+        c,pg=ctx(b,errs,w=w,h=h);load(pg,url,base,'2026-12-18T21:00:00+09:00');to_step4(pg);pg.wait_for_timeout(200)
+        bb=pg.locator('#pane [data-a=dcEnd]').bounding_box();c.close();return bb['y']+bb['height']
+    assert dc_bottom(PROD,320,568)==dc_bottom(TRY,320,568)  # 320×568 は本番でもはみ出す。写真の枠で悪くしない
+    for w,h,th in [(375,647,'light'),(375,647,'dark')]:
+        c,pg=ctx(b,errs,w=w,h=h,th=th);load(pg,TRY,base,'2026-12-18T21:00:00+09:00');to_step4(pg);frame_put(pg,'2026-12-18',JPG);wait_count(pg,1);pg.wait_for_timeout(300)
+        bb=pg.locator('#pane [data-a=dcEnd]').bounding_box();assert bb and bb['y']+bb['height']<=h,(w,h,bb)
+        fb=pg.locator('#pane [data-ph=frame]').bounding_box();assert fb['width']==64 and fb['x']+64<=w
+        assert pg.locator('#pane .dcdots i').count()==5;shot(pg,f't32_se{w}_{th}')
+        c.close()
     b.close()
 print(errs[:3] or 'no errors')
