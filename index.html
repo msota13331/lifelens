@@ -219,7 +219,7 @@ const incName=k=>{const f=incList().find(([x])=>x===k);return f?f[1]:String(k||'
 const MCOL={food:'#d99a3d',daily:'#7d8a91',hobby:'#a86bd9',social:'#8f9a2e',trans:'#2b9bb8',home:'#5b74d6',comm:'#4f8fa8',sub:'#c46a9a',ins:'#6f7fa8',other:'#9a8f86'};
 const DEF_EX=['ベンチプレス','ショルダープレス','ラットプルダウン'];
 
-let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'week'},sel=today(),calM=today().slice(0,7),wRange=30,loaded=false,saveErr=false,showRt=false,txLim=10,woLim=3,wLim=7,restEnd=0,fx=null,mRange=6,bRange=90,bOff=0,burnOpen=false,catOff=0,mShift=0,revM=null,revP='week',wkAuto=true,txOpen=false,dcStep=0,dnAwake=false,arcLim=6,catVar=true,calOpen=false,qtx=[],qDue=null,qDue2='none',qDate='',drag=null,swipe=null;
+let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'week'},sel=today(),calM=today().slice(0,7),wRange=30,loaded=false,saveErr=false,showRt=false,txLim=10,woLim=3,wLim=7,restEnd=0,fx=null,mRange=6,bRange=90,bOff=0,burnOpen=false,catOff=0,mShift=0,revM=null,revP='week',wkAuto=true,txOpen=false,dcStep=0,dnAwake=false,arcLim=6,catVar=true,calOpen=false,qtx=[],qDue=null,qDue2='none',qDate='',drag=null,swipe=null,evP='week',evSel=null;/* evP：1日の評価の週ごと／月ごと。evSel：選んだ日 {k:期間, d:日付} */
 
 /* ---------- data access ---------- */
 let _kc=null,_km=null,_ks=-1,_ver=0;const _wsc=new Map();const all=k=>{if(_km!==items||_ks!==items.size){_km=items;_ks=items.size;_kc=null}if(!_kc){_kc={};for(const x of items.values())(_kc[x.kind]||(_kc[x.kind]=[])).push(x)}return(_kc[k]||[]).slice()};
@@ -262,6 +262,21 @@ function setDay(d,ch){if(!d||d>today())return;const id='day:'+d,pv=items.get(id)
   if(pv&&JSON.stringify(pv)===JSON.stringify(o))return;put(o)}
 /* 言葉のボタン：同じものを押したら外す。同じ軸の反対を押したら置きかわる（データの形で対極は同時に持てない） */
 function evTap(d,ax,v){const o=evGet(d);setDay(d,{[ax]:o&&o[ax]===v?null:v})}
+/* 今見ている期間（週は sel、月は revM。時間のふりかえりと同じ週・月を見る） */
+function evPeriod(){const T=today(),days=(a,n)=>Array.from({length:n},(_,i)=>addD(a,i));
+  if(evP==='month'){const tm=T.slice(0,7),mo=revM||tm,[y,m]=mo.split('-').map(Number),pm=ymd(new Date(y,m-2,1)).slice(0,7);
+    return{key:mo,dates:days(mo+'-01',new Date(y,m,0).getDate()),prev:days(pm+'-01',new Date(y,m-1,0).getDate()),unit:'月',label:`${y}年${m}月`,cur:mo===tm}}
+  const mon=addD(sel,-((wday(sel)+6)%7));return{key:mon,dates:days(mon,7),prev:days(addD(mon,-7),7),unit:'週',label:wkLabel(mon),cur:mon===addD(T,-((wday(T)+6)%7))}}
+/* 期間の集計：点のある日数 n・平均 avg（丸めない）・言葉のある日数 wn・平均の位置 pos（言葉のある日が3日未満なら null） */
+function evalStat(dates){const pts=[];let n=0,s=0,wn=0,sx=0,sy=0;
+  for(const d of dates){const o=evGet(d);if(!o)continue;pts.push(o);if(o.sc!=null){n++;s+=o.sc}if(o.x!=null||o.y!=null){wn++;sx+=o.x||0;sy+=o.y||0}}
+  return{n,avg:n?s/n:null,wn,pos:wn>=3?{x:sx/wn,y:sy/wn}:null,pts}}
+/* 一文：点数のことだけ（場所は地図にまかせる）。点が3日未満なら平均を出さない */
+function evHead(c,p,unit){if(!c.n&&!c.wn)return `この${unit}はまだ評価がありません。`;if(!c.n)return'';if(c.n<3)return `点をつけた日 ${c.n}日`;
+  let t=`平均${Math.round(c.avg)}点。`;if(p&&p.n>=3){const df=c.avg-p.avg;t+=Math.abs(df)<5?`先${unit}とほぼ同じ。`:`先${unit}より少し${df>0?'高め':'低め'}。`}return t}
+/* 地図の1日ずつの点の位置（-1〜1）。8か所の中心（x・y × 0.6）のまわりに、日付の古い順で六角形の決まった席に座らせる（毎回同じ・重ならない） */
+const EVSP=.08,EVSEAT=(()=>{const D=[0,1,2,3,4,5].map(i=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]),o=[[0,0]];for(let k=1;k<=4;k++)for(let s=0;s<6;s++)for(let j=0;j<k;j++)o.push([(k*D[s][0]+j*D[(s+2)%6][0])*EVSP,(k*D[s][1]+j*D[(s+2)%6][1])*EVSP]);return o})();
+function evDots(pts){const used={};return pts.filter(o=>o.x!=null||o.y!=null).sort((a,b)=>a.date<b.date?-1:1).map(o=>{const cx=(o.x||0)*.6,cy=(o.y||0)*.6,k=cx+','+cy,i=used[k]=(used[k]??-1)+1,st=EVSEAT[Math.min(i,EVSEAT.length-1)];return{date:o.date,x:cx+st[0],y:cy+st[1]}})}
 function planList(d){
   const out=[],lo=dn(d)*1440,hi=lo+1440,fsd=futStartDay(),T=today();/* 時計がずれて始めたときの読みかえ（データは書きかえない） */
   for(const dd of [addD(d,-1),d]){
@@ -704,10 +719,50 @@ function ringSVG(d,mini){
   return `<svg viewBox="0 0 300 300" style="width:100%;max-width:${mini?92:320}px;display:block;margin:0 auto" role="img" aria-label="24時間の円。色は実際に記録した時間、斜線は記録のない時間、薄い色はこれからの予定"><defs><pattern id="hz${mini?'m':''}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--p2)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--sub)" stroke-width="1.5"/></pattern></defs>${mini?g.replaceAll('url(#hz)','url(#hzm)'):g}</svg>`;
 }
 
+/* ---------- ふりかえり「1日の評価」：一文 → 地図（主役） → くわしく（点数の推移） ---------- */
+const EVBLUE='#2f7fd6';
+function evMapSVG(st,prevPos,selD){const C=150,S=110,P=(u,v)=>[(C+u*S).toFixed(1),(C-v*S).toFixed(1)],L=EVW;
+  let g=`<path d="M8 ${C}H292M${C} 26V274" stroke="var(--ln)" stroke-width="1.5" fill="none"/>`
+   +`<text x="${C}" y="16" text-anchor="middle">${L.y[1]}</text><text x="${C}" y="294" text-anchor="middle">${L.y[-1]}</text><text x="8" y="${C-8}">${L.x[-1]}</text><text x="292" y="${C-8}" text-anchor="end">${L.x[1]}</text>`;
+  g+=evDots(st.pts).map(p=>{const[x,y]=P(p.x,p.y),on=p.date===selD;return `<circle data-a="evSel" data-d="${p.date}" cx="${x}" cy="${y}" r="${on?4.6:3.6}" fill="${on?EVBLUE:'var(--sub)'}" fill-opacity="${on?1:.6}"/>`}).join('');
+  if(prevPos){const[x,y]=P(prevPos.x*.6,prevPos.y*.6);g+=`<circle class="evprev" cx="${x}" cy="${y}" r="9" fill="none" stroke="var(--sub)" stroke-width="1.8"/>`}
+  if(st.pos){const[x,y]=P(st.pos.x*.6,st.pos.y*.6);g+=`<g class="evavg"><circle cx="${x}" cy="${y}" r="9" fill="var(--pn)" fill-opacity=".6" stroke="var(--acc)" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="3.6" fill="var(--acc)"/></g>`}
+  return `<svg id="evmap" viewBox="0 0 300 300" style="width:100%;aspect-ratio:1;display:block;touch-action:pan-y" font-size="13" fill="var(--sub)" role="img" aria-label="どんな日だったかの地図">${g}</svg>`}
+function evChartSVG(dates,selD){const T=today(),n=dates.length,x0=30,x1=314,y0=10,y1=146,bw=(x1-x0)/n,X=i=>x0+(i+.5)*bw,Y=v=>y1-v/100*(y1-y0);
+  const os=dates.map(d=>d<=T?evGet(d):null),last=os.reduce((a,o,i)=>o&&o.sc!=null?i:a,-1);
+  let g='';const si=dates.indexOf(selD);if(si>=0)g+=`<rect x="${x0+si*bw}" y="${y0-6}" width="${bw}" height="${y1-y0+12}" rx="4" fill="var(--p2)"/>`;
+  for(let v=0;v<=100;v+=25)g+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)"/><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  /* 点のない日で線を切る（0点にしない） */
+  let seg=[];const lines=[],flush=()=>{if(seg.length>1)lines.push(seg);seg=[]};os.forEach((o,i)=>{if(o&&o.sc!=null)seg.push(X(i).toFixed(1)+','+Y(o.sc).toFixed(1));else flush()});flush();
+  g+=lines.map(l=>`<polyline class="evln" points="${l.join(' ')}" fill="none" stroke="var(--sub)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+  g+=os.map((o,i)=>{if(!o||o.sc==null)return'';const on=dates[i]===selD,lt=i===last,c=on?EVBLUE:lt?'var(--acc)':'var(--pn)';return `<circle class="evpt" data-d="${dates[i]}" cx="${X(i).toFixed(1)}" cy="${Y(o.sc).toFixed(1)}" r="${on||lt?4.6:3.4}" fill="${c}" stroke="${on?EVBLUE:lt?'var(--acc)':'var(--sub)'}" stroke-width="1.6"/>`}).join('');
+  g+=dates.map((d,i)=>(n<=7||i%7===0)?`<text x="${X(i).toFixed(1)}" y="164" text-anchor="middle">${n<=7?WD[wday(d)]:Number(d.slice(8))}</text>`:'').join('');
+  /* 押せる縦長の帯（今日まで）。点のない日も選べる */
+  g+=dates.map((d,i)=>d<=T?`<rect data-a="evSel" data-d="${d}" x="${(x0+i*bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="170" fill="transparent"/>`:'').join('');
+  return `<svg id="evchart" viewBox="0 0 320 170" style="width:100%;display:block;touch-action:pan-y" font-size="11" fill="var(--sub)" role="img" aria-label="点数の推移">${g}</svg>`}
+function vEval(){const T=today(),P=evPeriod(),st=evalStat(P.dates),pv=evalStat(P.prev),hr=new Date().getHours(),so=S().sumOff;
+  let h=`<div class="seg2" role="tablist" aria-label="ふりかえる期間">${[['week','週ごと'],['month','月ごと']].map(([k,n])=>`<button role="tab" aria-selected="${evP===k}" class="${evP===k?'on':''}" data-a="evP" data-v="${k}">${n}</button>`).join('')}</div>`;
+  const nx=P.unit==='月'?`data-a="revMon" data-n="1" ${P.cur?'disabled':''}`:'data-a="day" data-n="7"',pr=P.unit==='月'?'data-a="revMon" data-n="-1"':'data-a="day" data-n="-7"';
+  h+=`<div class="datenav"><button class="ib" ${pr} aria-label="前の${P.unit}">‹</button><b>${P.label}</b><button class="ib" ${nx} aria-label="次の${P.unit}">›</button></div>`;
+  if(P.dates[0]>T)return h+`<p class="empty">この${P.unit}はまだ始まっていません</p>`;
+  const head=evHead(st,pv,P.unit),empty=!st.n&&!st.wn;
+  if(empty)h+=`<div class="card"><p style="margin:0;font-size:21px;font-weight:700;line-height:1.45">${head}</p>${P.cur&&(hr>=17||sample)?'<button class="btn pri" style="width:100%;margin-top:12px" data-a="dcOpen">今日を閉じる</button>':''}</div>`;
+  else if(!so&&head)h+=`<div class="card"><p class="evhead" style="margin:0;font-size:21px;font-weight:700;line-height:1.45">${head}</p></div>`;
+  /* 選んだ日：押した日（この期間のもの）か、点のある最後の日・今日・期間の最後の日 */
+  const okD=d=>P.dates.includes(d)&&d<=T,lastSc=[...st.pts].reverse().find(o=>o.sc!=null);
+  const selD=evSel&&evSel.k===P.key&&okD(evSel.d)?evSel.d:lastSc?lastSc.date:P.dates.includes(T)?T:P.dates[P.dates.length-1];
+  if(st.wn){const pp=pv.pos,lg=[st.pos?`<span><b style="color:var(--acc)">◎</b> 今${P.unit}</span>`:'',pp?`<span>○ 先${P.unit}</span>`:''].filter(Boolean).join('　');
+    h+=`<div class="card" style="padding:10px">${evMapSVG(st,pp,selD)}${lg?`<p class="mute" style="margin:2px 0 0;text-align:center;font-size:13px">${lg}</p>`:''}</div>`}
+  const o=evGet(selD),ws=evWords(o);
+  h+=`<div class="card"><div class="hd"><h2>くわしく</h2></div>${evChartSVG(P.dates,selD)}<div class="exd" style="margin-top:8px"><b class="num" style="display:block;color:${EVBLUE}">${jd(selD)}</b><div class="evrow" style="font-size:15px">${o&&o.sc!=null?`<b class="num">${o.sc}点</b>`:''}${o&&o.sc!=null&&ws.length?' · ':''}${ws.join('・')}</div><div class="row" style="gap:8px;margin-top:8px">${selD<=T?`<button class="btn sm" style="background:var(--pn)" data-a="evEdit" data-d="${selD}">直す</button>`:''}<button class="btn sm ghost" data-a="goDay" data-d="${selD}">この日を見る ›</button></div></div></div>`;
+  return h}
+/* 「直す」：その日の点数と言葉だけの小さなシート（触った時点で保存） */
+function evForm(d){open(`<h2>${jd(d)}</h2>${evBox(d)}<div class="acts"><button type="button" class="btn pri" data-a="close">閉じる</button></div>`);evRepaint(d)}
 function vReview(){
   let h=topHTML('予定と実際をくらべる','ふりかえり')+bannerHTML();
-  if(!['week','month','money'].includes(sub.review))sub.review='week';const isT=sub.review!=='money';if(isT)revP=sub.review;
-  h+=`<div class="seg"><button class="${isT?'on':''}" data-a="sub" data-k="review" data-v="${revP}">時間</button><button class="${!isT?'on':''}" data-a="sub" data-k="review" data-v="money">お金</button></div>`;
+  if(!['week','month','money','eval'].includes(sub.review))sub.review='week';const isT=['week','month'].includes(sub.review);if(isT)revP=sub.review;
+  h+=`<div class="seg"><button class="${isT?'on':''}" data-a="sub" data-k="review" data-v="${revP}">時間</button><button class="${sub.review==='money'?'on':''}" data-a="sub" data-k="review" data-v="money">お金</button><button class="${sub.review==='eval'?'on':''}" data-a="sub" data-k="review" data-v="eval">1日の評価</button></div>`;
+  if(sub.review==='eval')return h+vEval();
   if(!sample&&isT){const days=recDays().size;if(days&&days<7){/* お金タブでは出さない。0日のときは下の「次の一歩」だけにする */const left=7-days;h+=`<div class="card" style="background:var(--p2)"><div class="hd"><h2 style="font-size:16px">記録をはじめて ${days}日</h2><span class="num">${days}/7</span></div><div class="row" style="gap:6px;margin:4px 0 10px">${Array.from({length:7},(_,i)=>`<i style="flex:1;height:8px;border-radius:4px;background:${i<days?'var(--acc)':'var(--ln)'}"></i>`).join('')}</div><p style="margin:0;font-size:14px;line-height:1.6">あと<b>${left}日</b>記録すると、1週間分のふりかえりがそろいます。予定との差や円グラフは、記録した日から少しずつ出ます。</p></div>`}}
   if(isT)h+=`<div class="seg2" role="tablist" aria-label="ふりかえる期間">${[['week','週ごと'],['month','月ごと']].map(([k,n])=>`<button role="tab" aria-selected="${sub.review===k}" class="${sub.review===k?'on':''}" data-a="sub" data-k="review" data-v="${k}">${n}</button>`).join('')}</div>`;
   if(sub.review==='day'){
@@ -1370,6 +1425,9 @@ const act={
   dcOpen:()=>dayClose(0),
   dcGo:d=>dayClose(Math.max(0,Math.min(4,dcStep+Number(d.n)))),
   dcEnd:()=>{close();render();toast('今日を閉じました。また明日')},
+  evP:d=>{evP=d.v==='month'?'month':'week';render()},
+  evSel:d=>{if(!d.d||d.d>today())return;evSel={k:evPeriod().key,d:d.d};render()},
+  evEdit:d=>{if(!d.d||d.d>today())return;evForm(d.d)},
   evW:d=>{evTap(d.d,d.ax,Number(d.v));evRepaint(d.d)},/* 1日の評価：言葉のボタン */
   evClr:d=>{setDay(d.d,{sc:null});evRepaint(d.d)},/* 1日の評価：点を取り消す */
   dcPlan:d=>{const T=today();if(d.v==='all'){const ps=pending(T);track(()=>batch(()=>{for(const p of ps)confirmPlan(p.id,true,true)}))}else if(d.v==='ok'){if(!confirmPlan(d.id,true,true)){toast('ほかの記録と重なっています。あとで「直す」から直してください');}}else put({id:'skip:'+d.id,kind:'skip',planId:d.id});render();dayClose(0)},
@@ -1492,12 +1550,14 @@ document.addEventListener('change',e=>{const f=e.target.form;if(!f||f.dataset.f!
 document.addEventListener('pointerdown',e=>{const svg=e.target.closest&&e.target.closest('#bchart');if(!svg)return;drag={x:e.clientX,y:e.clientY,off:bOff,w:svg.clientWidth||320,on:false};});
 document.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(!drag.on){if(Math.abs(dx)<8)return;if(Math.abs(e.clientY-drag.y)>Math.abs(dx)){drag=null;return}drag.on=true}
   const nOff=Math.max(0,drag.off+Math.round(dx/(drag.w-52)*bRange));if(nOff!==bOff){bOff=nOff;if(!drag.raf)drag.raf=requestAnimationFrame(()=>{if(drag)drag.raf=0;drawBal()})}});
-document.addEventListener('pointerdown',e=>{const t=e.target.closest&&(e.target.closest('#wchart')||e.target.closest('#exchart')||e.target.closest('#mchart')||e.target.closest('#dayv')||e.target.closest('#wkstrip'));if(!t)return;swipe={el:t.id,x:e.clientX,y:e.clientY,s:mShift,w:t.clientWidth||320,on:false}});
+document.addEventListener('pointerdown',e=>{const t=e.target.closest&&(e.target.closest('#wchart')||e.target.closest('#exchart')||e.target.closest('#mchart')||e.target.closest('#dayv')||e.target.closest('#wkstrip')||e.target.closest('#evmap')||e.target.closest('#evchart'));if(!t)return;swipe={el:t.id,x:e.clientX,y:e.clientY,s:mShift,w:t.clientWidth||320,on:false}});
 document.addEventListener('pointermove',e=>{if(!swipe)return;const dx=e.clientX-swipe.x;if(!swipe.on){if(Math.abs(dx)<10)return;if(Math.abs(e.clientY-swipe.y)>Math.abs(dx)){swipe=null;return}swipe.on=true;swipe.eo=exOff;swipe.wo=wOff}
   if(swipe.el==='wchart'){if(!wRange)return;const no=swipe.wo+Math.round(dx/((swipe.w-42)/wRange));if(no!==wOff){wOff=no;requestAnimationFrame(drawWeight)}return}
   if(swipe.el==='exchart'){const no=swipe.eo+Math.round(dx/((swipe.w-56)/EXW));if(no!==exOff){exOff=no;exSwiped=Date.now();requestAnimationFrame(()=>drawEx(exStats(exCur)))}return}
   if(swipe.el==='mchart'){const bw=(swipe.w-50)/mRange,ns=swipe.s-Math.round(dx/bw);if(ns!==mShift){mShift=ns;drawMon()}}});
 const endDrag=e=>{drag=null;if(swipe&&swipe.el==='exchart'&&swipe.on)exSwiped=Date.now();if(swipe&&(swipe.el==='dayv'||swipe.el==='wkstrip')&&swipe.on&&e&&e.clientX!=null){const dx=e.clientX-swipe.x;if(Math.abs(dx)>50){sel=addD(sel,(dx>0?-1:1)*(swipe.el==='wkstrip'?7:1));calM=sel.slice(0,7);render()}}
+  /* 1日の評価の地図・推移：左右にスワイプで前後の週・月へ（今の月より先には行かない） */
+  if(swipe&&(swipe.el==='evmap'||swipe.el==='evchart')&&swipe.on&&e&&e.clientX!=null){const dx=e.clientX-swipe.x;if(Math.abs(dx)>50){const n=dx>0?-1:1;if(evP==='month')act.revMon({n});else sel=addD(sel,7*n);render()}}
   if(swipe&&swipe.el==='catcard'&&swipe.on&&e&&e.clientX!=null){const dx=e.clientX-swipe.x;if(Math.abs(dx)>50){const T=today(),[y,m]=sel.split('-').map(Number),cm=ymd(new Date(y,m-1+catOff+(dx>0?-1:1),1)).slice(0,7);if(cm<=T.slice(0,7)){catOff+=dx>0?-1:1;render()}}}swipe=null};document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('change',e=>{const i=e.target;if(i.type==='file'&&i.name==='file'&&i.files[0]){const fr=new FileReader();fr.onload=()=>{i.form.elements.j.value=String(fr.result)};fr.readAsText(i.files[0])}});
 document.addEventListener('submit',e=>{
