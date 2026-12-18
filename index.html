@@ -269,8 +269,8 @@ function evPeriod(){const T=today(),days=(a,n)=>Array.from({length:n},(_,i)=>add
     return{key:mo,dates:days(mo+'-01',new Date(y,m,0).getDate()),prev:days(pm+'-01',new Date(y,m-1,0).getDate()),unit:'月',label:`${y}年${m}月`,cur:mo===tm}}
   const mon=addD(sel,-((wday(sel)+6)%7));return{key:mon,dates:days(mon,7),prev:days(addD(mon,-7),7),unit:'週',label:wkLabel(mon),cur:mon===addD(T,-((wday(T)+6)%7))}}
 /* 期間の集計：点のある日数 n・平均 avg（丸めない）・言葉のある日数 wn・平均の位置 pos（言葉のある日が3日未満なら null） */
-function evalStat(dates){const pts=[];let n=0,s=0,wn=0,sx=0,sy=0;
-  for(const d of dates){const o=evGet(d);if(!o)continue;pts.push(o);if(o.sc!=null){n++;s+=o.sc}if(o.x!=null||o.y!=null){wn++;sx+=o.x||0;sy+=o.y||0}}
+function evalStat(dates){const pts=[],T=today();let n=0,s=0,wn=0,sx=0,sy=0;
+  for(const d of dates){if(d>T)continue;/* 今日より先の日は数えない（時計のずれ・読み込み。データは消さない） */const o=evGet(d);if(!o)continue;pts.push(o);if(o.sc!=null){n++;s+=o.sc}if(o.x!=null||o.y!=null){wn++;sx+=o.x||0;sy+=o.y||0}}
   return{n,avg:n?s/n:null,wn,pos:wn>=3?{x:sx/wn,y:sy/wn}:null,pts}}
 /* 一文：点数のことだけ（場所は地図にまかせる）。点が3日未満なら平均を出さない */
 function evHead(c,p,unit){if(!c.n&&!c.wn)return `この${unit}はまだ評価がありません。`;if(!c.n)return'';if(c.n<3)return `点をつけた日 ${c.n}日`;
@@ -728,9 +728,13 @@ const EVBLUE='#2f7fd6';
 function evMapSVG(st,prevPos,selD){const C=150,S=110,P=(u,v)=>[(C+u*S).toFixed(1),(C-v*S).toFixed(1)],L=EVW;
   let g=`<path d="M8 ${C}H292M${C} 26V274" stroke="var(--ln)" stroke-width="1.5" fill="none"/>`
    +`<text x="${C}" y="16" text-anchor="middle">${L.y[1]}</text><text x="${C}" y="294" text-anchor="middle">${L.y[-1]}</text><text x="8" y="${C-8}">${L.x[-1]}</text><text x="292" y="${C-8}" text-anchor="end">${L.x[1]}</text>`;
-  g+=evDots(st.pts).map(p=>{const[x,y]=P(p.x,p.y),on=p.date===selD;return `<circle data-a="evSel" data-d="${p.date}" cx="${x}" cy="${y}" r="${on?4.6:3.6}" fill="${on?EVBLUE:'var(--sub)'}" fill-opacity="${on?1:.6}"/>`}).join('');
-  if(prevPos){const[x,y]=P(prevPos.x*.6,prevPos.y*.6);g+=`<circle class="evprev" cx="${x}" cy="${y}" r="9" fill="none" stroke="var(--sub)" stroke-width="1.8"/>`}
-  if(st.pos){const[x,y]=P(st.pos.x*.6,st.pos.y*.6);g+=`<g class="evavg"><circle cx="${x}" cy="${y}" r="9" fill="var(--pn)" fill-opacity=".6" stroke="var(--acc)" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="3.6" fill="var(--acc)"/></g>`}
+  const dots=evDots(st.pts);
+  /* 押せる範囲：見えない大きめの円を先に描く（点どうしが近いときは、上に描いた見える点が優先） */
+  g+=dots.map(p=>{const[x,y]=P(p.x,p.y);return `<g data-a="evSel" data-d="${p.date}"><circle cx="${x}" cy="${y}" r="13" fill="transparent"/></g>`}).join('');
+  g+=dots.map(p=>{const[x,y]=P(p.x,p.y),on=p.date===selD;return `<circle data-a="evSel" data-d="${p.date}" cx="${x}" cy="${y}" r="${on?4.6:3.6}" fill="${on?EVBLUE:'var(--sub)'}" fill-opacity="${on?1:.6}"/>`}).join('');
+  /* ○（先週）と◎（今週）は飾り。押せないようにして、下の点を押せるようにする */
+  if(prevPos){const[x,y]=P(prevPos.x*.6,prevPos.y*.6);g+=`<circle class="evprev" style="pointer-events:none" cx="${x}" cy="${y}" r="9" fill="none" stroke="var(--sub)" stroke-width="1.8"/>`}
+  if(st.pos){const[x,y]=P(st.pos.x*.6,st.pos.y*.6);g+=`<g class="evavg" style="pointer-events:none"><circle cx="${x}" cy="${y}" r="9" fill="var(--pn)" fill-opacity=".6" stroke="var(--acc)" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="3.6" fill="var(--acc)"/></g>`}
   return `<svg id="evmap" viewBox="0 0 300 300" style="width:100%;aspect-ratio:1;display:block;touch-action:pan-y" font-size="13" fill="var(--sub)" role="img" aria-label="どんな日だったかの地図">${g}</svg>`}
 function evChartSVG(dates,selD){const T=today(),n=dates.length,x0=30,x1=314,y0=10,y1=146,bw=(x1-x0)/n,X=i=>x0+(i+.5)*bw,Y=v=>y1-v/100*(y1-y0);
   const os=dates.map(d=>d<=T?evGet(d):null),last=os.reduce((a,o,i)=>o&&o.sc!=null?i:a,-1);
@@ -742,7 +746,7 @@ function evChartSVG(dates,selD){const T=today(),n=dates.length,x0=30,x1=314,y0=1
   g+=os.map((o,i)=>{if(!o||o.sc==null)return'';const on=dates[i]===selD,lt=i===last,c=on?EVBLUE:lt?'var(--acc)':'var(--pn)';return `<circle class="evpt" data-d="${dates[i]}" cx="${X(i).toFixed(1)}" cy="${Y(o.sc).toFixed(1)}" r="${on||lt?4.6:3.4}" fill="${c}" stroke="${on?EVBLUE:lt?'var(--acc)':'var(--sub)'}" stroke-width="1.6"/>`}).join('');
   g+=dates.map((d,i)=>(n<=7||i%7===0)?`<text x="${X(i).toFixed(1)}" y="164" text-anchor="middle">${n<=7?WD[wday(d)]:Number(d.slice(8))}</text>`:'').join('');
   /* 押せる縦長の帯（今日まで）。点のない日も選べる */
-  g+=dates.map((d,i)=>d<=T?`<rect data-a="evSel" data-d="${d}" x="${(x0+i*bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="170" fill="transparent"/>`:'').join('');
+  g+=dates.map((d,i)=>{if(d>T)return'';const a=i?x0+i*bw:0,b=i===n-1?320:x0+(i+1)*bw;/* 両端の帯は枠の端まで */return `<rect data-a="evSel" data-d="${d}" x="${a.toFixed(1)}" y="0" width="${(b-a).toFixed(1)}" height="170" fill="transparent"/>`}).join('');
   return `<svg id="evchart" viewBox="0 0 320 170" style="width:100%;display:block;touch-action:pan-y" font-size="11" fill="var(--sub)" role="img" aria-label="点数の推移">${g}</svg>`}
 /* 24px の小さな地図：十字の線と平均の位置（◎）だけ。pos が null なら出さない */
 function evMini(pos){if(!pos)return'';const x=(12+pos.x*.6*10).toFixed(1),y=(12-pos.y*.6*10).toFixed(1);
@@ -756,7 +760,7 @@ function evArchHTML(unit){const T=today(),out=[],row=(lab,st,ds)=>`<button class
   return `<div class="card"><div class="hd"><h2>これまでのまとめ</h2><span>${unit==='週'?'週ごと':'月ごと'}</span></div>${out.join('')||'<p class="empty">まだ前の記録がありません</p>'}${out.length&&arcLim<24?`<div style="text-align:center;margin-top:6px"><button class="link" data-a="arcMore">もっと見る</button></div>`:''}</div>`}
 function vEval(){const T=today(),P=evPeriod(),st=evalStat(P.dates),pv=evalStat(P.prev),hr=new Date().getHours(),so=S().sumOff;
   let h=`<div class="seg2" role="tablist" aria-label="ふりかえる期間">${[['week','週ごと'],['month','月ごと']].map(([k,n])=>`<button role="tab" aria-selected="${evP===k}" class="${evP===k?'on':''}" data-a="evP" data-v="${k}">${n}</button>`).join('')}</div>`;
-  const nx=P.unit==='月'?`data-a="revMon" data-n="1" ${P.cur?'disabled':''}`:'data-a="day" data-n="7"',pr=P.unit==='月'?'data-a="revMon" data-n="-1"':'data-a="day" data-n="-7"';
+  const nx=P.unit==='月'?`data-a="revMon" data-n="1" ${P.cur?'disabled':''}`:`data-a="day" data-n="7" ${P.dates[6]>=T?'disabled':''}`,/* 週も今週で止める */pr=P.unit==='月'?'data-a="revMon" data-n="-1"':'data-a="day" data-n="-7"';
   h+=`<div class="datenav"><button class="ib" ${pr} aria-label="前の${P.unit}">‹</button><b>${P.label}</b><button class="ib" ${nx} aria-label="次の${P.unit}">›</button></div>`;
   if(P.dates[0]>T)return h+`<p class="empty">この${P.unit}はまだ始まっていません</p>`+evArchHTML(P.unit);
   const head=evHead(st,pv,P.unit),empty=!st.n&&!st.wn;
@@ -1575,7 +1579,7 @@ document.addEventListener('pointermove',e=>{if(!swipe)return;const dx=e.clientX-
   if(swipe.el==='mchart'){const bw=(swipe.w-50)/mRange,ns=swipe.s-Math.round(dx/bw);if(ns!==mShift){mShift=ns;drawMon()}}});
 const endDrag=e=>{drag=null;if(swipe&&swipe.el==='exchart'&&swipe.on)exSwiped=Date.now();if(swipe&&(swipe.el==='dayv'||swipe.el==='wkstrip')&&swipe.on&&e&&e.clientX!=null){const dx=e.clientX-swipe.x;if(Math.abs(dx)>50){sel=addD(sel,(dx>0?-1:1)*(swipe.el==='wkstrip'?7:1));calM=sel.slice(0,7);render()}}
   /* 1日の評価の地図・推移：左右にスワイプで前後の週・月へ（今の月より先には行かない） */
-  if(swipe&&(swipe.el==='evmap'||swipe.el==='evchart')&&swipe.on&&e&&e.clientX!=null){const dx=e.clientX-swipe.x;if(Math.abs(dx)>50){const n=dx>0?-1:1;if(evP==='month')act.revMon({n});else sel=addD(sel,7*n);render()}}
+  if(swipe&&(swipe.el==='evmap'||swipe.el==='evchart')&&swipe.on&&e&&e.clientX!=null){const dx=e.clientX-swipe.x;if(Math.abs(dx)>50){const n=dx>0?-1:1;if(evP==='month')act.revMon({n});else if(n<0||evPeriod().dates[6]<today()){sel=addD(sel,7*n);render()}}}/* 週も今週より先には行かない */
   if(swipe&&swipe.el==='catcard'&&swipe.on&&e&&e.clientX!=null){const dx=e.clientX-swipe.x;if(Math.abs(dx)>50){const T=today(),[y,m]=sel.split('-').map(Number),cm=ymd(new Date(y,m-1+catOff+(dx>0?-1:1),1)).slice(0,7);if(cm<=T.slice(0,7)){catOff+=dx>0?-1:1;render()}}}swipe=null};document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('change',e=>{const i=e.target;if(i.type==='file'&&i.name==='file'&&i.files[0]){const fr=new FileReader();fr.onload=()=>{i.form.elements.j.value=String(fr.result)};fr.readAsText(i.files[0])}});
 document.addEventListener('submit',e=>{

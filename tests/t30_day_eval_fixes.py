@@ -3,6 +3,7 @@
 #  1) 点数の線：指が縦に10px以上動いたら保存しない（シートに任せる）。ほとんど動かさずに離す・横になぞるときだけ保存
 #  2) バックアップの読み込み：null の項目は取り除く、3つとも無い記録は読み込まない。null 入りの古い記録でも「全部外す」で消える
 #  3) 矢印キーは改善案2への書き込みを少しまとめる（すぐ書く操作のあとに古い中身で上書きしない）
+#  4) QA の指摘：◎・○は押せない飾り（下の点を押せる）、今日より先の day は数えない、週の › は今週で止まる、地図の点・月の線グラフの押せる範囲
 import os,json
 APP='file://'+os.path.abspath('index.html')
 os.makedirs('tests/out',exist_ok=True)
@@ -97,6 +98,47 @@ with sync_playwright() as p:
     assert pg.evaluate('window.__writes')[-1]=='-'+ID
     # Home・End はすぐ書く
     pg.focus('#pane .scl');pg.keyboard.press('End');pg.wait_for_timeout(200);assert pg.evaluate("window.__docs.get('%s').sc"%ID)==100
+    c.close()
+    # ---- 4) QA の指摘（ふりかえり → 1日の評価） ----
+    def dy(d,sc=None,x=None,y=None):
+        o={'id':'day:'+d,'kind':'day','date':d}
+        if sc is not None:o['sc']=sc
+        if x:o['x']=x
+        if y:o['y']=y
+        return o
+    def go(pg):pg.click('nav [data-tab=review]');pg.wait_for_timeout(150);pg.click('.seg [data-v=eval]');pg.wait_for_timeout(200)
+    def top(pg,x,y):return pg.evaluate("([x,y])=>{const e=document.elementFromPoint(x,y),t=e&&e.closest('[data-d]');return t?t.dataset.d:''}",[x,y])
+    # B1：毎日「楽しい」だけ（先週も同じ）→ ◎・○が重なっても点を押せる。◎はアクセント色のまま
+    arr=base+[dy('2026-12-0%d'%i,50,1) for i in (7,8,9)]+[dy('2026-12-1%d'%i,60,1) for i in (4,5,6)]
+    c,pg=ctx(b,390,844);load(pg,arr);go(pg)
+    assert pg.locator('#evmap .evavg').count()==1 and pg.locator('#evmap .evprev').count()==1
+    assert pg.evaluate("getComputedStyle(document.querySelector('#evmap .evavg')).pointerEvents")=='none'
+    assert pg.evaluate("getComputedStyle(document.querySelector('#evmap .evprev')).pointerEvents")=='none'
+    assert pg.locator('#evmap .evavg circle').first.get_attribute('stroke')=='var(--acc)'
+    for d in ['2026-12-14','2026-12-15','2026-12-16']:
+        bb=pg.locator(f'#evmap circle[data-d="{d}"]').bounding_box();cx,cy=bb['x']+bb['width']/2,bb['y']+bb['height']/2
+        assert top(pg,cx,cy)==d,(d,top(pg,cx,cy))
+    # B5：点の見た目は変えず（半径3.6）、少し外を押しても選べる（ほかの点のない左へ 10px）
+    o=pg.locator('#evmap circle[data-d="2026-12-14"]');assert o.get_attribute('r')=='3.6'
+    bb=o.bounding_box();pg.mouse.click(bb['x']+bb['width']/2-10,bb['y']+bb['height']/2);pg.wait_for_timeout(200)
+    assert pg.locator('#evmap circle[data-d="2026-12-14"]').get_attribute('r')=='4.6','点の少し外を押しても選べない'
+    # B4：週の › は今週で止まる。スワイプでも先へ行かない。‹ で戻れば › は押せる
+    nx=pg.locator('.datenav .ib >> nth=1');assert nx.is_disabled()
+    lab=pg.locator('.datenav b').inner_text();bb=pg.locator('#evmap').bounding_box()
+    pg.mouse.move(bb['x']+bb['width']*.8,bb['y']+bb['height']*.9);pg.mouse.down();pg.mouse.move(bb['x']+bb['width']*.2,bb['y']+bb['height']*.9,steps=8);pg.mouse.up();pg.wait_for_timeout(200)
+    assert pg.locator('.datenav b').inner_text()==lab,'スワイプで今週より先へ進んだ'
+    pg.click('.datenav .ib >> nth=0');pg.wait_for_timeout(200);assert not pg.locator('.datenav .ib >> nth=1').is_disabled()
+    pg.click('.datenav .ib >> nth=1');pg.wait_for_timeout(200);assert pg.locator('.datenav b').inner_text()==lab
+    # B5：月の線グラフの両端の帯は枠の端まで
+    pg.click('[data-a=evP][data-v=month]');pg.wait_for_timeout(200)
+    r0=pg.locator('#evchart rect[data-a=evSel]').first;assert r0.get_attribute('x')=='0.0' and r0.get_attribute('data-d')=='2026-12-01'
+    c.close()
+    # B2：今日より先の day は一文・地図に入れない。データは消さない
+    fut=[dy('2026-12-19',100,-1,-1),dy('2026-12-20',100,-1,-1)]
+    c,pg=ctx(b,390,844);load(pg,base+[dy('2026-12-1%d'%i,50,1) for i in (4,5,6)]+fut);go(pg)
+    assert pg.locator('.evhead').inner_text()=='平均50点。' and pg.locator('#evmap circle[data-d]').count()==3
+    pg.click('[data-a=evP][data-v=month]');pg.wait_for_timeout(200);assert pg.locator('.evhead').inner_text()=='平均50点。'
+    by={o['id']:o for o in pg.evaluate(LS)};assert all(by.get(o['id'])==o for o in fut),'先の日付の記録が消えた'
     c.close()
     b.close()
     print(errs or 'no errors')
