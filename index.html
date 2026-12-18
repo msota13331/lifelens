@@ -326,13 +326,16 @@ function catTotals(list,lo,hi){const t={};for(const x of list){const m=Math.min(
 
 /* ---------- persistence ---------- */
 const LK='lifelens-v1';
-const timers={};
+const timers={},pend={};/* pend：待っているまとめ書き（id → 書く関数） */
+/* ページを閉じる・裏に回るときは、待っているまとめ書きをすぐ書く */
+function flushSoft(){for(const id of Object.keys(pend)){const go=pend[id];delete pend[id];clearTimeout(timers[id]);go()}}
+addEventListener('pagehide',flushSoft);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSoft()});
 function persist(o,remove,soft){
   if(sample)return;
   if(store&&store.db){
     const go=()=>{const d=store.db.doc(store.path+'/'+o.id);(remove?d.delete():d.set(o)).catch(()=>toast('保存に失敗しました。通信状態を確認してください'))};
-    clearTimeout(timers[o.id]);/* すぐ書くときは、待っているまとめ書きを取り消す（あとから古い中身で上書きしないため） */
-    if(soft)timers[o.id]=setTimeout(go,900);else go();
+    clearTimeout(timers[o.id]);delete pend[o.id];/* すぐ書くときは、待っているまとめ書きを取り消す（あとから古い中身で上書きしないため） */
+    if(soft){pend[o.id]=go;timers[o.id]=setTimeout(()=>{delete pend[o.id];go()},900)}else go();
   }else{
     try{localStorage.setItem(LK,JSON.stringify([...items.values()]));if(saveErr){saveErr=false;toast('保存できるようになりました')}}
     catch(e){if(!saveErr)toast('この端末に保存できませんでした。設定の「書き出し」で控えを取ってください');saveErr=true}
@@ -1600,17 +1603,17 @@ setInterval(checkReminders,20000);setTimeout(checkReminders,1200);addEventListen
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fold==='tx')txOpen=d.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('open'))close()});
 /* 1日の評価の点数の線：押した位置の点（5点きざみ）。なぞる間は画面だけ動かし、指を離したときに保存
-   指が縦に10px以上動いたらシートのスクロールとみなして保存しない。横に動いたか、ほとんど動かさずに離したときだけ保存 */
+   指が縦に8px以上動いたら（シートが動き出すのと同じ）シートのスクロールとみなして保存しない。横に動いたか、ほとんど動かさずに離したときだけ保存 */
 {let sd=null;const val=(s,x)=>{const r=s.getBoundingClientRect(),p=(x-r.left-14)/Math.max(1,r.width-28);return Math.max(0,Math.min(100,Math.round(p*20)*5))},box=s=>s.closest('[data-evbox]');
   const drop=()=>{const s=sd.s;sd=null;evRepaint(s.dataset.d)};/* 保存せずに元の表示へ戻す */
   document.addEventListener('pointerdown',e=>{const s=e.target.closest&&e.target.closest('.scl');if(!s||e.button>0)return;const t=e.pointerType==='touch';
     sd={s,id:e.pointerId,v:val(s,e.clientX),x:e.clientX,y:e.clientY,h:!t};/* h：横に動かした（マウスは最初から横あつかい） */
     if(!t){try{s.setPointerCapture(e.pointerId)}catch(_){}evPaint(box(s),evGet(s.dataset.d),sd.v)}});/* 指は縦か横か分かるまで点を出さない */
   document.addEventListener('pointermove',e=>{if(!sd||e.pointerId!==sd.id)return;const dx=Math.abs(e.clientX-sd.x),dy=Math.abs(e.clientY-sd.y);
-    if(!sd.h){if(dy>=10&&dy>=dx)return drop();if(dx<10)return;sd.h=true;try{sd.s.setPointerCapture(e.pointerId)}catch(_){}}
+    if(!sd.h){if(dy>=8&&dy>=dx)return drop();if(dx<10)return;sd.h=true;try{sd.s.setPointerCapture(e.pointerId)}catch(_){}}
     const v=val(sd.s,e.clientX);if(v!==sd.v||!sd.p){sd.v=v;sd.p=1;evPaint(box(sd.s),evGet(sd.s.dataset.d),v)}});
   document.addEventListener('pointerup',e=>{if(!sd||e.pointerId!==sd.id)return;const{s,y}=sd,v=sd.h?sd.v:val(s,e.clientX);
-    if(!sd.h&&Math.abs(e.clientY-y)>=10)return drop();sd=null;setDay(s.dataset.d,{sc:v});evRepaint(s.dataset.d)});
+    if(!sd.h&&Math.abs(e.clientY-y)>=8)return drop();sd=null;setDay(s.dataset.d,{sc:v});evRepaint(s.dataset.d)});
   document.addEventListener('pointercancel',e=>{if(!sd||e.pointerId!==sd.id)return;const s=sd.s;sd=null;evRepaint(s.dataset.d)});/* OSに操作を取られたら保存しない */
   document.addEventListener('keydown',e=>{const s=e.target.closest&&e.target.closest('.scl');if(!s)return;const o=evGet(s.dataset.d),c=o&&o.sc!=null?o.sc:null,K=e.key;let v;
     if(K==='ArrowRight'||K==='ArrowUp')v=c==null?50:c+5;else if(K==='ArrowLeft'||K==='ArrowDown')v=c==null?50:c-5;else if(K==='Home')v=0;else if(K==='End')v=100;else return;

@@ -48,6 +48,8 @@ with sync_playwright() as p:
     swipe(pg,cdp,[(x,y-i*5) for i in range(9)]);assert day(pg) is None
     # 斜め下でも縦が大きければ保存しない
     swipe(pg,cdp,[(x+i*2,y+i*4) for i in range(6)]);assert day(pg) is None
+    # 縦に9px（シートが動き出す8pxを越える）：保存しない
+    swipe(pg,cdp,[(x,y),(x,y+3),(x,y+6),(x,y+9)]);assert day(pg) is None,('9px 縦に動かしたのに保存された',day(pg))
     # ほとんど動かさずに離す（4px）：その位置で保存
     swipe(pg,cdp,[(x,y),(x+2,y+2),(x+3,y+4)]);assert day(pg)['sc']==60,day(pg)
     # そのまま触って離す
@@ -96,6 +98,16 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowLeft');pg.wait_for_timeout(60);pg.click('#pane [data-a=evClr]');pg.wait_for_timeout(1300)
     assert pg.evaluate("window.__docs.has('%s')"%ID) is False,'取り消したのに後から書き戻された'
     assert pg.evaluate('window.__writes')[-1]=='-'+ID
+    # まとめ書きを待っている間にページを閉じる／裏に回す → すぐ書く
+    n0=len(pg.evaluate('window.__writes'));pg.focus('#pane .scl');pg.keyboard.press('ArrowRight');pg.wait_for_timeout(60)
+    assert len(pg.evaluate('window.__writes'))==n0
+    pg.evaluate("dispatchEvent(new Event('pagehide'))");pg.wait_for_timeout(100)
+    wr=pg.evaluate('window.__writes');assert len(wr)==n0+1 and wr[-1]==ID,('閉じるときに書き出されない',wr)
+    pg.wait_for_timeout(1100);assert len(pg.evaluate('window.__writes'))==n0+1,'閉じたあとにもう一度書いた'
+    pg.keyboard.press('ArrowRight');pg.wait_for_timeout(60);sc=pg.evaluate("window.__docs.get('%s').sc"%ID)
+    pg.evaluate("()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}");pg.wait_for_timeout(100)
+    assert pg.evaluate("window.__docs.get('%s').sc"%ID)==sc+5,'裏に回ったときに書き出されない'
+    pg.evaluate("()=>{delete document.hidden}")
     # Home・End はすぐ書く
     pg.focus('#pane .scl');pg.keyboard.press('End');pg.wait_for_timeout(200);assert pg.evaluate("window.__docs.get('%s').sc"%ID)==100
     c.close()
