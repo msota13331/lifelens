@@ -726,7 +726,7 @@ function ringSVG(d,mini){
   return `<svg viewBox="0 0 300 300" style="width:100%;max-width:${mini?92:320}px;display:block;margin:0 auto" role="img" aria-label="24時間の円。色は実際に記録した時間、斜線は記録のない時間、薄い色はこれからの予定"><defs><pattern id="hz${mini?'m':''}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--p2)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--sub)" stroke-width="1.5"/></pattern></defs>${mini?g.replaceAll('url(#hz)','url(#hzm)'):g}</svg>`;
 }
 
-/* ---------- ふりかえり「1日の評価」：一文 → 地図（主役） → くわしく（点数の推移） ---------- */
+/* ---------- ふりかえり「1日の評価」：一文 → 地図（主役） → 毎日の満足度（点数の推移） ---------- */
 const EVBLUE='#2f7fd6';
 function evMapSVG(st,prevPos,selD){const C=150,S=110,P=(u,v)=>[(C+u*S).toFixed(1),(C-v*S).toFixed(1)],L=EVW;
   let g=`<path d="M8 ${C}H292M${C} 26V274" stroke="var(--ln)" stroke-width="1.5" fill="none"/>`
@@ -775,7 +775,7 @@ function vEval(){const T=today(),P=evPeriod(),st=evalStat(P.dates),pv=evalStat(P
   if(st.wn){const pp=pv.pos,lg=[st.pos?`<span><b style="color:var(--acc)">◎</b> 今${P.unit}</span>`:'',pp?`<span>○ 先${P.unit}</span>`:''].filter(Boolean).join('　');
     h+=`<div class="card" style="padding:10px">${evMapSVG(st,pp,selD)}${lg?`<p class="mute" style="margin:2px 0 0;text-align:center;font-size:13px">${lg}</p>`:''}</div>`}
   const o=evGet(selD),ws=evWords(o);
-  h+=`<div class="card"><div class="hd"><h2>くわしく</h2></div>${evChartSVG(P.dates,selD)}<div class="exd" style="margin-top:8px"><b class="num" style="display:block;color:${EVBLUE}">${jd(selD)}</b><div class="evrow" style="font-size:15px">${o&&o.sc!=null?`<b class="num">${o.sc}点</b>`:''}${o&&o.sc!=null&&ws.length?' · ':''}${ws.join('・')}</div><div class="row" style="gap:8px;margin-top:8px">${selD<=T?`<button class="btn sm" style="background:var(--pn)" data-a="evEdit" data-d="${selD}">直す</button>`:''}<button class="btn sm ghost" data-a="goDay" data-d="${selD}">この日を見る ›</button></div></div></div>`;
+  h+=`<div class="card"><div class="hd"><h2>毎日の満足度</h2></div>${evChartSVG(P.dates,selD)}<div class="exd" style="margin-top:8px"><b class="num" style="display:block;color:${EVBLUE}">${jd(selD)}</b><div class="evrow" style="font-size:15px">${o&&o.sc!=null?`<b class="num">${o.sc}点</b>`:''}${o&&o.sc!=null&&ws.length?' · ':''}${ws.join('・')}</div><div class="row" style="gap:8px;margin-top:8px">${selD<=T?`<button class="btn sm" style="background:var(--pn)" data-a="evEdit" data-d="${selD}">直す</button>`:''}<button class="btn sm ghost" data-a="goDay" data-d="${selD}">この日を見る ›</button></div></div></div>`;
   return h+evArchHTML(P.unit)}
 /* 「直す」：その日の点数と言葉だけの小さなシート（触った時点で保存） */
 function evForm(d){open(`<h2>${jd(d)}</h2>${evBox(d)}<div class="acts"><button type="button" class="btn pri" data-a="close">閉じる</button></div>`);evRepaint(d)}
