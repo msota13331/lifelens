@@ -25,7 +25,7 @@ def load(pg,arr,t=NOW):
     pg.clock.install(time=t);pg.goto(APP);pg.evaluate("d=>localStorage.setItem('lifelens-v1',d)",json.dumps(arr));pg.reload();pg.wait_for_timeout(600)
 def to_step4(pg):
     pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200)
-    for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(150)
+    for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"], #pane form[data-f=dcw] button.pri');pg.wait_for_timeout(150)  # ③は今日の体重があると「次へ」が保存ボタン
     assert pg.locator('#pane [data-a=dcEnd]').count()==1 and pg.locator('#pane .dcdots i').count()==5
 def day(pg):
     return next((o for o in pg.evaluate(LS) if o['id']==ID),None)
