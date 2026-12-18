@@ -12,7 +12,7 @@
 |---|---|---|
 | アプリ本体 | `index.html` 1ファイル（HTML・CSS・JS。ビルドなし） | 約1500行。1行が長い（テンプレート文字列） |
 | ホーム画面用 | `manifest.webmanifest` `sw.js` アイコン類 | PWA（ホーム画面に追加して使うWebアプリ） |
-| テスト | `tests/t01〜t26_*.py`（`python3 tests/run_all.py`）、`tests/perf/`（速さ。`run_all.py` には入っていないので別に実行） | Playwright（ブラウザを自動で動かす道具）で画面を操作。出力に `Error` が出るか終了コードが0以外なら NG |
+| テスト | `tests/t01〜t29_*.py`（`python3 tests/run_all.py`）、`tests/perf/`（速さ。`run_all.py` には入っていないので別に実行） | Playwright（ブラウザを自動で動かす道具）で画面を操作。出力に `Error` が出るか終了コードが0以外なら NG |
 | 資料 | `docs/` | 仕様 `specs/`、設計 `design/`、テスト結果 `qa/` |
 
 同じ `index.html` が「ホーム画面版（GitHub Pages）」と「Claude の改善案2」の2か所で動く（`docs/OPERATIONS.md`）。
