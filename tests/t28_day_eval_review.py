@@ -65,10 +65,10 @@ with sync_playwright() as p:
         assert '12月15日（火）' in pg.locator('.exd').inner_text() and '70点 · 楽しい' in pg.locator('.exd').inner_text()
         # 推移の昨日（点なし・言葉だけ）を押す → 直す → 点をつける
         pg.locator('#evchart rect[data-d="2026-12-17"]').dispatch_event('click');pg.wait_for_timeout(150)
-        ex=pg.locator('.exd').inner_text();assert '12月17日（木）' in ex and ex.split('\n')[1]=='のんびり',ex
+        ex=pg.locator('.exd').inner_text();assert '12月17日（木）' in ex and ex.split('\n')[1]=='のんびり寄り',ex
         pg.click('.exd [data-a=evEdit]');pg.wait_for_timeout(200)
         assert pg.locator('#pane h2').inner_text()=='12月17日（木）' and pg.locator('#pane .evv').inner_text()=='—点'
-        assert pg.locator('#pane [data-a=evW][data-ax=y][data-v="-1"]').get_attribute('aria-pressed')=='true'
+        assert pg.locator('#pane .sca[data-k=y]').get_attribute('aria-valuetext')=='のんびり寄り 100%' and 'no' in pg.locator('#pane .sca[data-k=x]').get_attribute('class')
         bb=pg.locator('#pane .scl').bounding_box();pg.mouse.click(bb['x']+14+(bb['width']-28)*.8,bb['y']+22);pg.wait_for_timeout(200)
         pg.click('#pane [data-a=close]');pg.wait_for_timeout(200)
         o=[x for x in pg.evaluate(LS) if x['id']=='day:2026-12-17'][0];assert o=={'id':'day:2026-12-17','kind':'day','date':'2026-12-17','sc':80,'y':-1},o
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     assert pg.locator('.evhead').count()==0
     assert pg.evaluate("document.querySelector('#view .datenav').nextElementSibling.querySelector('#evmap')!==null")
     c.close()
-    # ---- 31日すべて同じ場所でも重ならない・描き直しても同じ位置 ----
+    # ---- 31日すべてまったく同じ位置でも重ならない（少しずつずらす）・描き直しても同じ位置 ----
     allfun=[dy('2026-10-%02d'%i,50+i,1,1) for i in range(1,32)]
     c,pg=ctx(b);load(pg,base+allfun);go(pg);pg.click('[data-a=evP][data-v=month]');pg.wait_for_timeout(150)
     for _ in range(2):prev(pg)
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     for i in range(31):
         for j in range(i+1,31):
             dd=math.hypot(d[i]['x']-d[j]['x'],d[i]['y']-d[j]['y'])*110;assert dd>=d[i]['r']+d[j]['r'],(d[i],d[j],dd)
-    assert all(abs(x['x']-.6)<.35 and abs(x['y']-.6)<.35 for x in d)  # となりの場所（0.6 離れた所）と混ざらない
+    assert all(abs(x['x']-.85)<.35 and abs(x['y']-.85)<.35 for x in d)  # ずらしても元の位置（1,1 → 0.85）の近く
     nxt(pg);prev(pg);assert pg.evaluate(DOTS)==d,'描き直したら位置が変わった'
     assert pg.locator('#evmap .evavg').count()==1
     c.close()

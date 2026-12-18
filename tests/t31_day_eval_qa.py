@@ -4,7 +4,7 @@
 #  2) 年末をまたぐ週・1月の「先月」・これまでのまとめ（12月）
 #  3) うるう年の2月（29日分）・月曜0時（週の初め）
 #  4) 平均の位置：1つだけ選んだ日は0として平均・言葉なしの日は入れない
-#  5) 連打（点20回・同じ言葉7回）・シートの外で指を離す
+#  5) 連打（点20回・どんな日？の同じ所7回）・シートの外で指を離す
 #  6) 読み込み：うるう日でない 2/29・ありえない日付は落とす／読み込みを取り消すと day も戻る
 #  7) 改善案2のまね：ふりかえりの「直す」で過去の日をつける（書き込み1回）
 #  8) iPhone SE（ホーム画面から開いたとき 375×647）で「閉じる」が見える
@@ -38,6 +38,8 @@ def to_step4(pg):
     for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(120)
 def tap(pg,f):
     bb=pg.locator('#pane .scl').bounding_box();pg.mouse.click(bb['x']+14+(bb['width']-28)*f,bb['y']+bb['height']/2)
+def ax(pg,k,f):  # どんな日？の線（k は x／y）の左端から f の位置を押す（0 → -1、0.5 → 0、1 → 1）
+    bb=pg.locator(f'#pane .sca[data-k={k}]').bounding_box();pg.mouse.click(bb['x']+14+(bb['width']-28)*f,bb['y']+bb['height']/2);pg.wait_for_timeout(120)
 def days(pg):return sorted([o for o in pg.evaluate(LS) if o['kind']=='day'],key=lambda o:o['id'])
 def label(pg):return pg.locator('.datenav b').inner_text()
 def head(pg):return pg.locator('.evhead').inner_text() if pg.locator('.evhead').count() else ''
@@ -47,7 +49,7 @@ with sync_playwright() as p:
     # ---- 1) 日をまたいで今日を閉じる ----
     c,pg=ctx(b);load(pg,base,'2026-12-31T23:59:00+09:00');to_step4(pg)
     pg.clock.run_for(3*60*1000);pg.wait_for_timeout(100)
-    tap(pg,.5);pg.wait_for_timeout(150);pg.click('#pane [data-a=evW][data-ax=x][data-v="1"]');pg.wait_for_timeout(150)
+    tap(pg,.5);pg.wait_for_timeout(150);ax(pg,'x',1)
     assert days(pg)==[dy('2026-12-31',50,1)],days(pg)  # 開いた日（12/31）に入る。1/1 には入らない
     pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(200);go(pg)
     assert label(pg)=='12月28日 〜 1月3日' and '12月31日（木）' in pg.locator('.exd').inner_text()
@@ -81,14 +83,14 @@ with sync_playwright() as p:
     # ---- 4) 平均の位置 ----
     c,pg=ctx(b);load(pg,base+[dy('2026-12-14',50,1),dy('2026-12-15',50,1),dy('2026-12-16',50,None,1),dy('2026-12-17',90),dy('2026-12-18',90)],'2026-12-18T21:30:00+09:00');go(pg)
     a=pg.locator('#evmap .evavg circle').first
-    assert abs(float(a.get_attribute('cx'))-(150+2/3*.6*110))<.2 and abs(float(a.get_attribute('cy'))-(150-1/3*.6*110))<.2,(a.get_attribute('cx'),a.get_attribute('cy'))
+    assert abs(float(a.get_attribute("cx"))-(150+2/3*.85*110))<.2 and abs(float(a.get_attribute("cy"))-(150-1/3*.85*110))<.2,(a.get_attribute('cx'),a.get_attribute('cy'))
     assert pg.locator('#evmap circle[data-d]').count()==3 and head(pg)=='平均66点。',head(pg)
     c.close()
     # ---- 5) 連打・シートの外で離す ----
     c,pg=ctx(b);load(pg,base,'2026-12-18T21:30:00+09:00');to_step4(pg)
     for i in range(20):tap(pg,i/19)
     pg.wait_for_timeout(200);assert days(pg)==[dy('2026-12-18',100)] and pg.locator('#pane .evv').inner_text()=='100点'
-    for i in range(7):pg.click('#pane [data-a=evW][data-ax=y][data-v="1"]')
+    for i in range(7):ax(pg,'y',1)  # 同じ所を何度押しても 1 のまま
     pg.wait_for_timeout(200);assert days(pg)==[dy('2026-12-18',100,None,1)],days(pg)
     bb=pg.locator('#pane .scl').bounding_box();pg.mouse.move(bb['x']+bb['width']*.8,bb['y']+22);pg.mouse.down()
     pg.mouse.move(bb['x']-200,bb['y']-400,steps=8);pg.mouse.up();pg.wait_for_timeout(200)
@@ -108,7 +110,7 @@ with sync_playwright() as p:
     # ---- 7) 改善案2のまね：過去の日を直す ----
     c,pg=ctx(b,init=base+[dy('2026-12-15',60,1)]);pg.clock.install(time='2026-12-18T21:30:00+09:00');pg.goto(APP);pg.wait_for_timeout(800);go(pg)
     pg.locator('#evchart rect[data-d="2026-12-16"]').dispatch_event('click');pg.wait_for_timeout(150);pg.click('.exd [data-a=evEdit]');pg.wait_for_timeout(200)
-    pg.click('#pane [data-a=evW][data-ax=x][data-v="-1"]');pg.wait_for_timeout(300)
+    ax(pg,'x',0);pg.wait_for_timeout(200)
     assert pg.evaluate('window.__writes')==['day:2026-12-16'] and pg.locator('#sh.open').count()==1
     assert pg.evaluate("window.__docs.get('day:2026-12-16')")==dy('2026-12-16',None,-1)
     pg.click('#pane [data-a=close]');pg.wait_for_timeout(200);assert pg.locator('#evmap circle[data-d]').count()==2
