@@ -98,7 +98,11 @@ with sync_playwright() as p:
     c.close()
     # ---- 9) ⑤の枠から入れる ----
     c,pg=ctx(b,errs);load(pg,TRY,None,'2026-12-18T21:00:00+09:00')  # サンプル表示
-    to_step4(pg);assert pg.locator('[data-ph]').count()==0,'サンプル表示中に枠が出た';pg.click('#pane [data-a=dcEnd]')
+    # サンプル表示中も枠は出す。押すとお知らせだけで、何も保存しない（ファイルを選ぶ入口もない）
+    to_step4(pg);fr=pg.locator('#pane [data-ph=frame][data-d="2026-12-18"]')
+    assert fr.count()==1 and fr.get_attribute('data-a')=='phSmp' and pg.locator('#pane input[name=phfile]').count()==0,'サンプル表示中の枠'
+    fr.click();pg.wait_for_timeout(200);assert pg.locator('#toast').inner_text()=='自分の記録を始めると使えます'
+    assert count_db(pg)==0 and pg.evaluate("localStorage.getItem('lifelens-try-v1')") in (None,'[]');pg.click('#pane [data-a=dcEnd]')
     pg.evaluate("d=>localStorage.setItem('lifelens-try-v1',d)",json.dumps(base));pg.reload();pg.wait_for_timeout(700)
     to_step4(pg);fr=pg.locator('#pane [data-ph=frame][data-d="2026-12-18"]')
     assert fr.inner_text().replace('\n','')=='＋今日の1枚' and pg.locator('#pane .dcdots i').count()==5

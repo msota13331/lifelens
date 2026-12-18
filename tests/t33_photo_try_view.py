@@ -63,7 +63,8 @@ with sync_playwright() as p:
         shot(pg,f't33_page_{th}')
         if th=='light':
             pg.click('#pane [data-ph=page] [aria-label="前の日"]');pg.wait_for_timeout(300)
-            assert pg.locator('#pane [data-ph=page]').get_attribute('data-d')=='2026-12-13' and pg.locator('#pane [data-ph=cover]').is_hidden()  # 写真のない日は場所ごと出さない
+            assert pg.locator('#pane [data-ph=page]').get_attribute('data-d')=='2026-12-13' 
+            cv=pg.locator('#pane [data-ph=cover]');assert cv.is_visible() and cv.inner_text().replace('\n','')=='＋この日の1枚' and cv.locator('input[name=phfile]').count()==1  # 写真のない日は「＋」
             for _ in range(8):
                 nx=pg.locator('#pane [data-ph=page] [aria-label="次の日"]')
                 if nx.is_disabled():break
