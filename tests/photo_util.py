@@ -26,7 +26,7 @@ def load(pg,url,arr,t,key=None):
     pg.wait_for_timeout(700)
 def to_step4(pg):
     pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200)
-    for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(120)
+    for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"], #pane form[data-f=dcw] button.pri');pg.wait_for_timeout(120)  # ③は今日の体重があると「次へ」が保存ボタン
 def shot(pg,name):pg.screenshot(path=f'tests/out/{name}.png',full_page=False)
 def exif_app1():
     """向き＝6（90度回す）と、GPS の目次（緯度の向き N と緯度）を入れた Exif の区切り（FF E1）"""

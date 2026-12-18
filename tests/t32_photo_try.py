@@ -40,7 +40,7 @@ with sync_playwright() as p:
     assert '保存されません' in pg.locator('#view').inner_text()  # お試し版の記録は空なのでサンプル表示
     pg.evaluate("d=>localStorage.setItem('lifelens-try-v1',d)",json.dumps(base));pg.reload();pg.wait_for_timeout(700)
     pg.fill('#view form[data-f=quickTask] input[name=t]','お試しのToDo');pg.press('#view form[data-f=quickTask] input[name=t]','Enter');pg.wait_for_timeout(150)
-    to_step4(pg);pg.click('#pane [data-a=evW][data-ax=x][data-v="1"]');pg.wait_for_timeout(100)
+    to_step4(pg);(lambda b_:pg.mouse.click(b_['x']+b_['width']*.9,b_['y']+b_['height']/2))(pg.locator('#pane .sca[data-k=x]').bounding_box());pg.wait_for_timeout(100)
     api_put(pg,'2026-12-18',JPG);pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(150)
     pg.click('.setbtn');pg.wait_for_timeout(200);pg.click('#pane [data-a=phOn]');pg.wait_for_timeout(100);pg.click('#pane [data-a=phOn]');pg.wait_for_timeout(100)
     assert pg.evaluate(NOLS)==before,'お試し版が本番の localStorage を変えた'
@@ -113,7 +113,7 @@ with sync_playwright() as p:
     r=read_db(pg,'2026-12-18|day');assert r['id']=='2026-12-18|day' and r['slot']=='day';b1=r['bytes']
     shot(pg,'t32_dc_photo')
     # ---- 10) 差し替える／外す／元に戻す ----
-    pg.click('#pane [data-a=evW][data-ax=x][data-v="1"]');pg.wait_for_timeout(100)
+    (lambda b_:pg.mouse.click(b_['x']+b_['width']*.9,b_['y']+b_['height']/2))(pg.locator('#pane .sca[data-k=x]').bounding_box());pg.wait_for_timeout(100)
     pg.click('#pane [data-ph=frame]');pg.wait_for_timeout(300)
     assert pg.locator('#pane [data-ph=big] img').count()==1 and pg.locator('#pane [data-a=phRm]').count()==1
     assert '？' not in pg.locator('#pane').inner_text()  # 確認の質問は出さない
@@ -128,7 +128,7 @@ with sync_playwright() as p:
     pg.click('#pane [data-ph=frame]');pg.wait_for_timeout(200);pg.click('#pane [data-a=phRm]');pg.wait_for_timeout(400)
     assert count_db(pg)==0 and '外しました' in pg.locator('#toast').inner_text() and pg.locator('#pane .dcdots').count()==1
     assert pg.locator('#pane [data-ph=frame] img').count()==0
-    tr=json.loads(pg.evaluate("localStorage.getItem('lifelens-try-v1')"));assert any(o['id']=='day:2026-12-18' and o.get('x')==1 for o in tr)  # 写真を外しても評価は残る
+    tr=json.loads(pg.evaluate("localStorage.getItem('lifelens-try-v1')"));assert any(o['id']=='day:2026-12-18' and (o.get('x') or 0)>0 for o in tr)  # 写真を外しても評価は残る
     pg.click('#toast button');pg.wait_for_timeout(500);assert count_db(pg)==1 and read_db(pg,'2026-12-18|day')['bytes']==b1
     pg.wait_for_timeout(200);assert pg.locator('#pane [data-ph=frame] img').count()==1
     tap=pg.locator('#pane .scl').bounding_box();pg.mouse.click(tap['x']+tap['width']/2,tap['y']+tap['height']/2);pg.wait_for_timeout(150)
