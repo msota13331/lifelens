@@ -457,6 +457,8 @@ function makeSample(){
   /* サンプルのトレーニング：約16週間、週2回、少しずつ重くなる */
   Array.from({length:32},(_,i)=>-110+Math.floor(i/2)*7+(i%2?4:0)).filter(o=>o<=-2).forEach((o,i)=>{const d=addD(T,o),up=Math.floor(i/4),b=Math.min(62.5,42.5+up*2.5),sh=Math.min(16,10+Math.floor(i/8)*2),lt=Math.min(45,30+Math.floor(i/6)*2.5),rr=k=>8+((i+k)%3);
     add({id:'wo'+o,kind:'wo',date:d,ex:[{n:'ベンチプレス',sets:[{kg:b,r:rr(0)},{kg:b-2.5,r:rr(1)},{kg:b-2.5,r:rr(2)-1}]},{n:'ショルダープレス',sets:[{kg:sh,r:10},{kg:sh,r:rr(1)},{kg:sh-2,r:10}]},{n:'ラットプルダウン',sets:[{kg:lt,r:10},{kg:lt,r:rr(2)+1},{kg:lt-5,r:12}]}]})});
+  /* 1日の評価の見本：昨日から21日前まで。[点, 横, 縦]（0＝選んでいない、null＝つけない日） */
+  [[70,1,1],[55,0,1],[80,1,0],null,[40,-1,1],[65,1,-1],[75,1,1],[60,0,0],[85,1,-1],[50,-1,0],null,[70,1,1],[45,-1,1],[65,0,1],[null,1,-1],[90,1,0],null,[55,-1,-1],[70,1,1],[60,0,-1],[75,1,1]].forEach((v,i)=>{if(!v)return;const d=addD(T,-(i+1)),o={id:'day:'+d,kind:'day',date:d};if(v[0]!=null)o.sc=v[0];if(v[1])o.x=v[1];if(v[2])o.y=v[2];add(o)});
   items=new Map();return m;
 }
 
@@ -518,8 +520,8 @@ function homeExtras(T,hr){
   const P={backup:'',week:'',quick:''},st=S(),now=Date.now();
   if(!sample){const lb=st.lastBackup||0,old=all('entry').concat(all('tx')).length>30;
     if(old&&now-lb>30*864e5)P.backup+=`<div class="banner"><p><b>${lb?'前回のバックアップから30日以上たちました。':'まだバックアップがありません。'}</b>記録はこの端末にあるので、控えを取っておくと安心です。</p><button class="btn sm pri" data-a="exportData">今すぐ保存</button></div>`}
-  /* 先週のふりかえり：2列に3つなので、3つ目（体重）は1行を全部使う */
-  {const lm=addD(T,-((wday(T)+6)%7)-7);if(st.digSeen!==lm){const W=weekStat(lm);if(W&&W.tot>0)P.week+=`<div class="card dig"><button class="ib x" data-a="digDone" data-d="${lm}" aria-label="先週のふりかえりをしまう">×</button><div class="hd" style="padding-right:44px"><h2>先週のふりかえり</h2></div><small class="mute" style="display:block;margin:-6px 0 6px">${wkLabel(lm)} · 記録 ${W.rec}%</small><p style="margin:0 0 12px;font-size:17px;font-weight:700;line-height:1.5">${W.head}</p><div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px"><div><small>支出</small><b class="num">${yen(W.spend)}</b></div><div><small>ジム</small><b class="num">${W.gymN}回</b></div><div style="grid-column:1/-1"><small>体重 7日平均の変化</small><b class="num">${kdTxt(W.kd)}</b></div></div><div class="acts" style="margin-top:12px"><button class="btn ghost" data-a="goWk" data-d="${lm}">くわしく見る ›</button><button class="btn ghost" data-a="digDone" data-d="${lm}">読んだ</button></div></div>`}}
+  /* 先週のふりかえり：2列に3つなら3つ目（体重）は1行を全部使う。1日の評価のマスがあれば2×2 */
+  {const lm=addD(T,-((wday(T)+6)%7)-7);if(st.digSeen!==lm){const W=weekStat(lm),E=evalStat(Array.from({length:7},(_,i)=>addD(lm,i)));/* 先週に点が3日以上あれば「1日の評価」のマスを足して2×2にする */if(W&&W.tot>0)P.week+=`<div class="card dig"><button class="ib x" data-a="digDone" data-d="${lm}" aria-label="先週のふりかえりをしまう">×</button><div class="hd" style="padding-right:44px"><h2>先週のふりかえり</h2></div><small class="mute" style="display:block;margin:-6px 0 6px">${wkLabel(lm)} · 記録 ${W.rec}%</small><p style="margin:0 0 12px;font-size:17px;font-weight:700;line-height:1.5">${W.head}</p><div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px"><div><small>支出</small><b class="num">${yen(W.spend)}</b></div><div><small>ジム</small><b class="num">${W.gymN}回</b></div><div${E.n>=3?'':' style="grid-column:1/-1"'}><small>体重 7日平均の変化</small><b class="num">${kdTxt(W.kd)}</b></div>${E.n>=3?`<div class="evtile"><small>1日の評価</small><b class="num" style="display:flex;align-items:center;gap:8px">${evShort(E)}${evMini(E.pos)}</b></div>`:''}</div><div class="acts" style="margin-top:12px"><button class="btn ghost" data-a="goWk" data-d="${lm}">くわしく見る ›</button><button class="btn ghost" data-a="digDone" data-d="${lm}">読んだ</button></div></div>`}}
   const cnt=new Map(),since=addD(T,-60);for(const x of all('tx'))if(x.type==='out'&&x.date>=since&&!x.recId&&!x.entryId){const k=(x.memo||'')+'|'+x.mc;const c=cnt.get(k)||{n:0,x,am:new Map()};c.n++;c.am.set(x.amt,(c.am.get(x.amt)||0)+1);cnt.set(k,c)}
   qtx=[...cnt.values()].filter(c=>c.n>=2).sort((a,b)=>b.n-a.n).slice(0,4).map(c=>({...c.x,amt:[...c.am].sort((a,b)=>b[1]-a[1])[0][0]}));
   if(qtx.length)P.quick+=`<div class="card" style="padding-bottom:12px"><div class="hd" style="margin-bottom:6px"><h2 style="font-size:16px">よく使う支出</h2></div><div class="chips x">${qtx.map((x,i)=>`<button class="chip" data-a="quickTx" data-i="${i}"><span class="dot" style="background:${MCOL[x.mc]||'#999'}"></span>${esc(x.memo||MCN[x.mc])} <span class="num">${yen(x.amt)}</span></button>`).join('')}<button class="chip" data-a="txForm">ほか…</button></div></div>`;
@@ -740,11 +742,21 @@ function evChartSVG(dates,selD){const T=today(),n=dates.length,x0=30,x1=314,y0=1
   /* 押せる縦長の帯（今日まで）。点のない日も選べる */
   g+=dates.map((d,i)=>d<=T?`<rect data-a="evSel" data-d="${d}" x="${(x0+i*bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="170" fill="transparent"/>`:'').join('');
   return `<svg id="evchart" viewBox="0 0 320 170" style="width:100%;display:block;touch-action:pan-y" font-size="11" fill="var(--sub)" role="img" aria-label="点数の推移">${g}</svg>`}
+/* 24px の小さな地図：十字の線と平均の位置（◎）だけ。pos が null なら出さない */
+function evMini(pos){if(!pos)return'';const x=(12+pos.x*.6*10).toFixed(1),y=(12-pos.y*.6*10).toFixed(1);
+  return `<svg class="evmini" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path d="M12 1.5v21M1.5 12h21" stroke="var(--sub)" stroke-opacity=".45" stroke-width="1.2" fill="none"/><circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="var(--acc)" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="1.4" fill="var(--acc)"/></svg>`}
+/* 点数の短い言い方（これまでのまとめ・今日タブのカード） */
+const evShort=st=>st.n>=3?`平均${Math.round(st.avg)}点`:st.n?`点をつけた日 ${st.n}日`:'';
+/* これまでのまとめ（1日の評価）：過去の週／月を「平均◯点＋小さな地図」で並べる。毎回計算する */
+function evArchHTML(unit){const T=today(),out=[],row=(lab,st,ds)=>`<button class="arc" data-a="goEv" ${ds}><small>${lab}</small><span style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px"><span>${evShort(st)}</span>${evMini(st.pos)}</span></button>`;
+  if(unit==='週'){const cur=addD(T,-((wday(T)+6)%7));for(let i=1;i<=arcLim;i++){const mon=addD(cur,-7*i),st=evalStat(Array.from({length:7},(_,j)=>addD(mon,j)));if(st.n||st.wn)out.push(row(wkLabel(mon),st,`data-u="week" data-d="${mon}"`))}}
+  else{for(let i=1;i<=Math.ceil(arcLim/2);i++){const dt=new Date(Number(T.slice(0,4)),Number(T.slice(5,7))-1-i,1),mo=ymd(dt).slice(0,7),nd=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate(),st=evalStat(Array.from({length:nd},(_,j)=>addD(mo+'-01',j)));if(st.n||st.wn)out.push(row(`${dt.getFullYear()}年${dt.getMonth()+1}月`,st,`data-u="month" data-m="${mo}"`))}}
+  return `<div class="card"><div class="hd"><h2>これまでのまとめ</h2><span>${unit==='週'?'週ごと':'月ごと'}</span></div>${out.join('')||'<p class="empty">まだ前の記録がありません</p>'}${out.length&&arcLim<24?`<div style="text-align:center;margin-top:6px"><button class="link" data-a="arcMore">もっと見る</button></div>`:''}</div>`}
 function vEval(){const T=today(),P=evPeriod(),st=evalStat(P.dates),pv=evalStat(P.prev),hr=new Date().getHours(),so=S().sumOff;
   let h=`<div class="seg2" role="tablist" aria-label="ふりかえる期間">${[['week','週ごと'],['month','月ごと']].map(([k,n])=>`<button role="tab" aria-selected="${evP===k}" class="${evP===k?'on':''}" data-a="evP" data-v="${k}">${n}</button>`).join('')}</div>`;
   const nx=P.unit==='月'?`data-a="revMon" data-n="1" ${P.cur?'disabled':''}`:'data-a="day" data-n="7"',pr=P.unit==='月'?'data-a="revMon" data-n="-1"':'data-a="day" data-n="-7"';
   h+=`<div class="datenav"><button class="ib" ${pr} aria-label="前の${P.unit}">‹</button><b>${P.label}</b><button class="ib" ${nx} aria-label="次の${P.unit}">›</button></div>`;
-  if(P.dates[0]>T)return h+`<p class="empty">この${P.unit}はまだ始まっていません</p>`;
+  if(P.dates[0]>T)return h+`<p class="empty">この${P.unit}はまだ始まっていません</p>`+evArchHTML(P.unit);
   const head=evHead(st,pv,P.unit),empty=!st.n&&!st.wn;
   if(empty)h+=`<div class="card"><p style="margin:0;font-size:21px;font-weight:700;line-height:1.45">${head}</p>${P.cur&&(hr>=17||sample)?'<button class="btn pri" style="width:100%;margin-top:12px" data-a="dcOpen">今日を閉じる</button>':''}</div>`;
   else if(!so&&head)h+=`<div class="card"><p class="evhead" style="margin:0;font-size:21px;font-weight:700;line-height:1.45">${head}</p></div>`;
@@ -755,7 +767,7 @@ function vEval(){const T=today(),P=evPeriod(),st=evalStat(P.dates),pv=evalStat(P
     h+=`<div class="card" style="padding:10px">${evMapSVG(st,pp,selD)}${lg?`<p class="mute" style="margin:2px 0 0;text-align:center;font-size:13px">${lg}</p>`:''}</div>`}
   const o=evGet(selD),ws=evWords(o);
   h+=`<div class="card"><div class="hd"><h2>くわしく</h2></div>${evChartSVG(P.dates,selD)}<div class="exd" style="margin-top:8px"><b class="num" style="display:block;color:${EVBLUE}">${jd(selD)}</b><div class="evrow" style="font-size:15px">${o&&o.sc!=null?`<b class="num">${o.sc}点</b>`:''}${o&&o.sc!=null&&ws.length?' · ':''}${ws.join('・')}</div><div class="row" style="gap:8px;margin-top:8px">${selD<=T?`<button class="btn sm" style="background:var(--pn)" data-a="evEdit" data-d="${selD}">直す</button>`:''}<button class="btn sm ghost" data-a="goDay" data-d="${selD}">この日を見る ›</button></div></div></div>`;
-  return h}
+  return h+evArchHTML(P.unit)}
 /* 「直す」：その日の点数と言葉だけの小さなシート（触った時点で保存） */
 function evForm(d){open(`<h2>${jd(d)}</h2>${evBox(d)}<div class="acts"><button type="button" class="btn pri" data-a="close">閉じる</button></div>`);evRepaint(d)}
 function vReview(){
@@ -1425,6 +1437,7 @@ const act={
   dcOpen:()=>dayClose(0),
   dcGo:d=>dayClose(Math.max(0,Math.min(4,dcStep+Number(d.n)))),
   dcEnd:()=>{close();render();toast('今日を閉じました。また明日')},
+  goEv:d=>{tab='review';sub.review='eval';evP=d.u==='month'?'month':'week';if(evP==='week')sel=d.d;else revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
   evP:d=>{evP=d.v==='month'?'month':'week';render()},
   evSel:d=>{if(!d.d||d.d>today())return;evSel={k:evPeriod().key,d:d.d};render()},
   evEdit:d=>{if(!d.d||d.d>today())return;evForm(d.d)},
