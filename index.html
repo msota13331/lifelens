@@ -156,9 +156,22 @@ select.in{-webkit-appearance:none;appearance:none;background-image:linear-gradie
 .chip[hidden]{display:none}[data-mcs]{gap:6px}[data-mcs] .chip{padding:0 2px;white-space:nowrap}/* 使いみち5つを1行に（SEでも折り返さない） */.chip{min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--ln);display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.2}
 /* 小さい選択（チップ・.seg2）は濃い色で塗る。大きい切りかえ（.seg）は明るい板（--seg） */.chip.on{border-color:var(--ink);background:var(--ink);color:var(--pn);font-weight:700}
 /* 1日の評価：100点の線（未入力は灰色の線だけ）と、地図と同じ向きの十字のボタン */
-.evb{margin-top:12px;padding-top:4px;border-top:1px solid var(--ln)}.evb .hd{margin:8px 0 0;align-items:center}.evb .hd h3{margin:0}.evv{color:var(--ink);font-size:19px;font-weight:700;min-width:52px;text-align:right}.evc,.evca{font-size:13px;min-height:44px;margin-left:8px}.evc[hidden],.evca[hidden]{display:none}
-.scl,.sca{--v:0;position:relative;height:44px;margin:0 -2px;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}.scl i,.sca i{position:absolute;top:50%;display:block}.scl .tr,.sca .tr{left:14px;right:14px;height:6px;margin-top:-3px;border-radius:3px;background:var(--ln)}.scl .fi{left:14px;width:calc((100% - 28px)*var(--v)/100);height:6px;margin-top:-3px;border-radius:3px;background:var(--acc)}.scl .kn,.sca .kn{left:calc(14px + (100% - 28px)*var(--v)/100);width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#fff;border:1px solid var(--ln);box-shadow:0 1px 4px #0000004d;animation:evk .2s ease-out}.scl.no .fi,.scl.no .kn,.sca.no .fi,.sca.no .kn{display:none}@keyframes evk{from{transform:scale(.4);opacity:0}}
-/* どんな日？の2本の線：真ん中から左右に塗る（--a 塗りの左端、--w 塗りの幅）。真ん中に小さな目盛り */.sca .fi{left:calc(14px + (100% - 28px)*var(--a,50)/100);width:calc((100% - 28px)*var(--w,0)/100);height:6px;margin-top:-3px;border-radius:3px;background:var(--acc)}.sca .md{left:50%;width:2px;height:14px;margin:-7px 0 0 -1px;border-radius:1px;background:var(--sub);opacity:.45}.evax{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:6px;margin-top:2px;font-size:14px}.evax>span:nth-child(3n+1){text-align:right}
+.evb{margin-top:12px;padding-top:4px;border-top:1px solid var(--ln)}.evb .hd{margin:6px 0 0;min-height:32px;align-items:center}.evb .scl+.hd{margin-top:2px}.evb .hd h3{margin:0}.evv{color:var(--ink);font-size:19px;font-weight:700;min-width:52px;text-align:right}.evc,.evca{font-size:13px;min-height:44px;margin:-6px 0 -6px 8px}.evc[hidden],.evca[hidden]{display:none}
+/* 1日の評価の線（点数と「どんな日？」の2本で共通）。線12px・つまみ30px。.gr つかんでいる間（つまみを大きく）、.mv なぞっている間（位置の動きを止めて指に吸い付く） */
+.scl,.sca{--v:0;position:relative;height:44px;margin:0 -2px;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.scl i,.sca i{position:absolute;top:50%;display:block}
+.scl .tr,.sca .tr{left:14px;right:14px;height:12px;margin-top:-6px;border-radius:6px;background:var(--ln)}
+.scl .fi{left:14px;width:calc((100% - 28px)*var(--v)/100);height:12px;margin-top:-6px;border-radius:6px;background:var(--acc);transition:width .18s cubic-bezier(.2,.8,.3,1)}
+.scl .kn,.sca .kn{z-index:2;left:calc(14px + (100% - 28px)*var(--v)/100);width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.25);cursor:grab;transition:left .18s cubic-bezier(.2,.8,.3,1),transform .12s ease-out,box-shadow .12s ease-out;animation:evk .2s ease-out}
+.scl.gr,.sca.gr,.scl.gr .kn,.sca.gr .kn{cursor:grabbing}
+.scl.gr .kn,.sca.gr .kn{transform:scale(1.15);box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 3px 10px rgba(0,0,0,.3)}
+.scl.mv .fi,.sca.mv .fi{transition:none}.scl.mv .kn,.sca.mv .kn{transition:transform .12s ease-out,box-shadow .12s ease-out}
+.scl:focus-visible,.sca:focus-visible{outline:none}.scl:focus-visible .kn,.sca:focus-visible .kn{outline:2px solid var(--acc);outline-offset:2px}
+.scl.no .fi,.scl.no .kn,.sca.no .fi,.sca.no .kn{display:none}@keyframes evk{from{transform:scale(.4);opacity:0}}
+/* どんな日？の2本の線：真ん中から左右に塗る（--a 塗りの左端、--w 塗りの幅）。真ん中側の端は角（.ng は左へ伸びるとき）。目盛りは塗りの上 */
+.sca .fi{left:calc(14px + (100% - 28px)*var(--a,50)/100);width:calc((100% - 28px)*var(--w,0)/100);height:12px;margin-top:-6px;border-radius:0 6px 6px 0;background:var(--acc);transition:left .18s cubic-bezier(.2,.8,.3,1),width .18s cubic-bezier(.2,.8,.3,1)}.sca.ng .fi{border-radius:6px 0 0 6px}
+.sca .md{z-index:1;left:50%;width:3px;height:22px;margin:-11px 0 0 -1.5px;border-radius:1.5px;background:var(--sub);opacity:.6}
+.evax{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:6px;margin-top:0;font-size:14px}.evax>span:nth-child(3n+1){text-align:right}
 .acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 .acts .btn{flex:1}.acts .btn.pri{flex:1.6}
 .err{color:var(--warn);font-size:14px;margin-top:10px}
@@ -544,7 +557,7 @@ function evBox(d){const t=d===today(),A=(k,ax)=>`<span>${EVW[ax][-1]}</span><div
 /* 1本の線の見た目（k：sc＝点数 0〜100、x・y＝-1〜1。v が null なら未入力でつまみを出さない） */
 function evSl(s,k,v){const has=v!=null;s.classList.toggle('no',!has);if(!has){s.removeAttribute('aria-valuenow');s.setAttribute('aria-valuetext','未入力');return}
   if(k==='sc'){s.style.setProperty('--v',v);s.setAttribute('aria-valuenow',v);s.setAttribute('aria-valuetext',v+'点');return}
-  const p=(v+1)*50;s.style.setProperty('--v',p);s.style.setProperty('--a',Math.min(p,50));s.style.setProperty('--w',Math.abs(p-50));
+  const p=(v+1)*50;s.style.setProperty('--v',p);s.style.setProperty('--a',Math.min(p,50));s.style.setProperty('--w',Math.abs(p-50));s.classList.toggle('ng',v<0);/* 左へ伸びるときは塗りの左端を丸く */
   s.setAttribute('aria-valuenow',Math.round(v*100));s.setAttribute('aria-valuetext',v?`${EVW[k][v<0?-1:1]}寄り ${Math.round(Math.abs(v)*100)}%`:'真ん中')}
 /* 箱の見た目だけを記録に合わせる（作り直さないのでフォーカスやスクロールが飛ばない）。tk・tv はなぞっている途中の線と仮の値 */
 function evPaint(box,o,tk,tv){if(!box)return;o=o||{};
@@ -1627,17 +1640,18 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contai
    点数は 0〜100 の5点きざみ、どんな日？は -1〜1 の 0.05 きざみ（真ん中が 0）
    指が縦に8px以上動いたら（シートが動き出すのと同じ）シートのスクロールとみなして保存しない。横に動いたか、ほとんど動かさずに離したときだけ保存 */
 {let sd=null;const SL='.scl,.sca',val=(s,x)=>{const r=s.getBoundingClientRect(),p=Math.max(0,Math.min(1,(x-r.left-14)/Math.max(1,r.width-28)));return s.dataset.k==='sc'?Math.round(p*20)*5:(Math.round((p*2-1)*20)/20||0)},box=s=>s.closest('[data-evbox]');
-  const drop=()=>{const s=sd.s;sd=null;evRepaint(s.dataset.d)};/* 保存せずに元の表示へ戻す */
+  const un=s=>s.classList.remove('gr','mv');/* つかみ中・なぞり中の見た目を外す */
+  const drop=()=>{const s=sd.s;sd=null;un(s);evRepaint(s.dataset.d)};/* 保存せずに元の表示へ戻す */
   const show=(s,v)=>evPaint(box(s),evGet(s.dataset.d),s.dataset.k,v);
   document.addEventListener('pointerdown',e=>{const s=e.target.closest&&e.target.closest(SL);if(!s||e.button>0)return;const t=e.pointerType==='touch';
     sd={s,id:e.pointerId,v:val(s,e.clientX),x:e.clientX,y:e.clientY,h:!t};/* h：横に動かした（マウスは最初から横あつかい） */
-    if(!t){try{s.setPointerCapture(e.pointerId)}catch(_){}show(s,sd.v)}});/* 指は縦か横か分かるまで点を出さない */
+    if(!t){try{s.setPointerCapture(e.pointerId)}catch(_){}s.classList.add('gr');show(s,sd.v)}});/* 指は縦か横か分かるまで点を出さない */
   document.addEventListener('pointermove',e=>{if(!sd||e.pointerId!==sd.id)return;const dx=Math.abs(e.clientX-sd.x),dy=Math.abs(e.clientY-sd.y);
-    if(!sd.h){if(dy>=8&&dy>=dx)return drop();if(dx<10)return;sd.h=true;try{sd.s.setPointerCapture(e.pointerId)}catch(_){}}
-    const v=val(sd.s,e.clientX);if(v!==sd.v||!sd.p){sd.v=v;sd.p=1;show(sd.s,v)}});
+    if(!sd.h){if(dy>=8&&dy>=dx)return drop();if(dx<10)return;sd.h=true;sd.s.classList.add('gr');try{sd.s.setPointerCapture(e.pointerId)}catch(_){}}
+    const v=val(sd.s,e.clientX);sd.s.classList.add('mv');/* なぞり中は指に吸い付く */if(v!==sd.v||!sd.p){sd.v=v;sd.p=1;show(sd.s,v)}});
   document.addEventListener('pointerup',e=>{if(!sd||e.pointerId!==sd.id)return;const{s,y}=sd,v=sd.h?sd.v:val(s,e.clientX);
-    if(!sd.h&&Math.abs(e.clientY-y)>=8)return drop();sd=null;setDay(s.dataset.d,{[s.dataset.k]:v});evRepaint(s.dataset.d)});
-  document.addEventListener('pointercancel',e=>{if(!sd||e.pointerId!==sd.id)return;const s=sd.s;sd=null;evRepaint(s.dataset.d)});/* OSに操作を取られたら保存しない */
+    if(!sd.h&&Math.abs(e.clientY-y)>=8)return drop();sd=null;un(s);setDay(s.dataset.d,{[s.dataset.k]:v});evRepaint(s.dataset.d)});
+  document.addEventListener('pointercancel',e=>{if(!sd||e.pointerId!==sd.id)return;const s=sd.s;sd=null;un(s);evRepaint(s.dataset.d)});/* OSに操作を取られたら保存しない */
   /* キー：→↑で1目もり上げる、←↓で下げる、Home・End で端。まだ入れていなければ真ん中（50点／0）から */
   document.addEventListener('keydown',e=>{const s=e.target.closest&&e.target.closest(SL);if(!s)return;const k=s.dataset.k,o=evGet(s.dataset.d),c=o&&o[k]!=null?o[k]:null,K=e.key,sc=k==='sc',st=sc?5:.05,lo=sc?0:-1,hi=sc?100:1,mid=sc?50:0;let v;
     if(K==='ArrowRight'||K==='ArrowUp')v=c==null?mid:c+st;else if(K==='ArrowLeft'||K==='ArrowDown')v=c==null?mid:c-st;else if(K==='Home')v=lo;else if(K==='End')v=hi;else return;
