@@ -27,6 +27,8 @@ def to_step4(pg):
 def day(pg):return next((o for o in pg.evaluate(LS) if o['id']==ID),None)
 def at(pg,f):
     bb=pg.locator('#pane .scl').bounding_box();return bb['x']+14+(bb['width']-28)*f,bb['y']+bb['height']/2
+def ax(pg,k,f):  # どんな日？の線（k は x／y）の左端から f の位置を押す（0 → -1、0.5 → 0、1 → 1）
+    bb=pg.locator(f'#pane .sca[data-k={k}]').bounding_box();pg.mouse.click(bb['x']+14+(bb['width']-28)*f,bb['y']+bb['height']/2);pg.wait_for_timeout(120)
 def swipe(pg,cdp,pts,mid=None):  # 指で pts の順に動かす。mid は途中（離す前）に呼ぶ確認
     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':pts[0][0],'y':pts[0][1]}]})
     for x,y in pts[1:]:cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y}]});pg.wait_for_timeout(16)
@@ -76,15 +78,15 @@ with sync_playwright() as p:
     assert by['day:2026-12-11']=={'id':'day:2026-12-11','kind':'day','date':'2026-12-11','sc':70},by['day:2026-12-11']
     assert 'day:2026-12-12' not in by and 'day:2026-12-13' not in by
     c.close()
-    # null 入りの古い記録：残りの言葉を外すと記録ごと消える。null 以外の項目は変えない
+    # null 入りの古い記録：どんな日？を取り消すと記録ごと消える。null 以外の項目は変えない
     old=[{'id':ID,'kind':'day','date':D,'sc':None,'x':None,'y':1}]
     c,pg=ctx(b);load(pg,base+old);to_step4(pg)
-    assert pg.locator('#pane .evv').inner_text()=='—点' and pg.locator('#pane [data-a=evW].on').count()==1
-    pg.click('#pane [data-a=evW][data-ax=y][data-v="1"]');pg.wait_for_timeout(150)
+    assert pg.locator('#pane .evv').inner_text()=='—点' and pg.locator('#pane .sca:not(.no)').count()==1
+    pg.click('#pane [data-a=evAxClr]');pg.wait_for_timeout(150)
     assert day(pg) is None,('null の項目が残って記録が消えない',day(pg))
     c.close()
     c,pg=ctx(b);load(pg,base+[{'id':ID,'kind':'day','date':D,'sc':None,'x':-1}]);to_step4(pg)
-    pg.click('#pane [data-a=evW][data-ax=y][data-v="1"]');pg.wait_for_timeout(150)
+    ax(pg,'y',1)
     assert day(pg)=={'id':ID,'kind':'day','date':D,'x':-1,'y':1},day(pg)
     c.close()
     # ---- 3) 矢印キーはまとめて書く（改善案2のまね） ----
