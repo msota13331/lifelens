@@ -55,13 +55,11 @@ with sync_playwright() as p:
         assert pg.locator('#pane details.more').get_attribute('open') is not None and pg.locator('#pane [name=memo]').input_value()=='昼食'
         pg.fill('#pane [name=amt]','700');pg.click('#pane form button.pri');pg.wait_for_timeout(300)
         t=[x for x in txs(pg) if x['id']==pid][0];assert t['amt']==700 and t['memo']=='昼食' and t['extra']=='keep' and set(t)==KEYS|{'extra'},t
-        # 今日を閉じるの体重：1回目は空欄
+        # 今日を閉じる：体重を一度も記録していなければ③は出ない（2026-12-19 #6。以前は空欄の③）
         pg.clock.fast_forward('08:30:00');pg.click('nav [data-tab=today]');pg.wait_for_timeout(300)
         pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200);pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(200);pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(200)
-        assert pg.locator('#pane form[data-f=dcw] [name=kg]').input_value()=='' and pg.locator('#pane form[data-f=dcw] [data-step]').count()==0
-        pg.click('#pane form[data-f=dcw] button.pri');pg.wait_for_timeout(200)
-        assert pg.locator('#pane #err').inner_text()=='体重を入れてください'
-        pg.click('#pane [data-a=dcGo][data-n="1"]');pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(200);pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(200)
+        assert pg.locator('#pane form[data-f=dcw]').count()==0 and pg.locator('#pane [data-a=dcEnd]').count()==1
+        pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(200)
         # 体重の1回目：空欄。空で保存しない。62.4 を入れたら次は 62.4 から ±
         pg.click('nav [data-tab=body]');pg.click('#view [data-a=weightForm]');pg.wait_for_timeout(200)
         assert pg.locator('#pane [name=kg]').input_value()=='' and pg.locator('#pane [data-step]').count()==0
@@ -74,7 +72,7 @@ with sync_playwright() as p:
         pg.click('#pane [data-step="0.1"]');assert pg.locator('#pane [name=kg]').input_value()=='62.5'
         pg.click('#pane [data-a=close]');pg.wait_for_timeout(200)
         # 設定の目標タブから予算・目標体重を今まで通り決められる
-        pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-a=setTab][data-v=goal]');pg.fill('#pane [name=budget]','80000');pg.fill('#pane [name=goalKg]','60');pg.click('#pane form[data-f=set] button.pri');pg.wait_for_timeout(300)
+        pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-a=setTab][data-v=goal]');pg.fill('#pane [name=budget]','80000');pg.fill('#pane [name=goalKg]','60');pg.press('#pane [name=goalKg]','Enter');pg.wait_for_timeout(300)  # 2026-12-19 #9：欄から離れると保存
         st=[o for o in pg.evaluate(LS) if o['id']=='settings'][0];assert st['budget']==80000 and st['goalKg']==60 and isinstance(st.get('startAt'),int),st
         c.close()
     # よく使う4つ：交通を5件入れたデータでは交通が先頭

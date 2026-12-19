@@ -20,7 +20,7 @@ with sync_playwright() as p:
         pg.click('.setbtn');pg.wait_for_timeout(300);pg.select_option('#pane [name=cardDay]','10')
         pg.click('#pane [data-a=setTab][data-v=goal]');pg.click('#pane details.more summary');pg.fill('#pane [name=cb_food]','30000');pg.fill('#pane [name=cb_social]','5000')
         pg.locator('#pane').screenshot(path=f'tests/out/catbud_{th}.png')
-        pg.click('#pane form[data-f=set] button.pri');pg.wait_for_timeout(300);pg.evaluate("document.querySelector('#sh').classList.remove('open')")
+        pg.press('#pane [name=cb_social]','Enter');pg.wait_for_timeout(300);pg.evaluate("document.querySelector('#sh').classList.remove('open')")
         # card expense
         pg.click('[data-a=recMenu]');pg.wait_for_timeout(250);pg.click('#pane [data-a=txForm]');pg.wait_for_timeout(250)
         pg.fill('#pane [name=amt]','12000');pg.click('#pane details.more summary');pg.click('#pane [data-chip=pay][data-v=card]');pg.locator('#pane').screenshot(path=f'tests/out/card_{th}.png');pg.click('#pane form button.pri');pg.wait_for_timeout(300)
