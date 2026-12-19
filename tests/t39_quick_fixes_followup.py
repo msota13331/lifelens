@@ -18,13 +18,21 @@ const fire=()=>{window.__fires&&window.__fires.push([...docs.keys()]);const snap
 window.__docs=docs;window.__writes=[];window.__fires=[];window.__ext=o=>{docs.set(o.id,o);fire()};
 const db={collection:p=>({onSnapshot:(cb,er)=>{L.push(cb);setTimeout(fire,5);return()=>{}}}),doc:p=>{const id=p.split('/').pop();return{set:o=>new Promise(r=>setTimeout(()=>{window.__writes.push(id);docs.set(id,JSON.parse(JSON.stringify(o)));fire();r()},300)),delete:()=>new Promise(r=>setTimeout(()=>{docs.delete(id);fire();r()},300))}}};
 window.claude={use:async n=>n==='db'?db:n==='user'?{id:async()=>'u1'}:null}}"""
+# 改善案2のまね（細かく変えられる版）。cfg：delay 返事までの時間／lag 写しを撮ってから届くまで（返事が先・写しが後、古い写しが遅れて届く）
+#  fire 書き込みのあと写しを返すか／noAck 返事が来ない（中身も入らない）／xf 'dropNull' 空の項目を落とす・'addTs' 項目を足して返す
+LAG2="""(init,cfg)=>{cfg=Object.assign({delay:300,lag:0,fire:true,noAck:false,xf:null},cfg||{});const docs=new Map((init||[]).map(o=>[o.id,JSON.parse(JSON.stringify(o))]));const L=[];
+const xf=o=>{o=JSON.parse(JSON.stringify(o));if(cfg.xf==='dropNull')for(const k in o)if(o[k]===null)delete o[k];if(cfg.xf==='addTs')o._ts=1;return o};
+const fire=()=>{const arr=[...docs.values()].map(o=>JSON.parse(JSON.stringify(o)));const snap={docs:arr.map(o=>({data:()=>JSON.parse(JSON.stringify(o))})),metadata:{fromCache:false}};setTimeout(()=>L.forEach(cb=>cb(snap)),cfg.lag)};
+window.__docs=docs;window.__ext=o=>{docs.set(o.id,o);fire()};
+const db={collection:p=>({onSnapshot:(cb,er)=>{L.push(cb);setTimeout(()=>{const arr=[...docs.values()];cb({docs:arr.map(o=>({data:()=>JSON.parse(JSON.stringify(o))})),metadata:{fromCache:false}})},5);return()=>{}}}),doc:p=>{const id=p.split('/').pop();return{set:o=>new Promise(r=>{if(cfg.noAck)return;setTimeout(()=>{docs.set(id,xf(o));r();if(cfg.fire)fire()},cfg.delay)}),delete:()=>new Promise(r=>setTimeout(()=>{docs.delete(id);r();if(cfg.fire)fire()},cfg.delay))}}};
+window.claude={use:async n=>n==='db'?db:n==='user'?{id:async()=>'u1'}:null}}"""
 errs=[];fails=[]
 def chk(name,ok,detail=''):
     if not ok:fails.append(name);print('fail:',name,str(detail)[:240])
 def ST(d,m=0,**k):return {'id':'settings','kind':'settings','budget':0,'startAt':DN(d)*1440+m,**k}
-def ctx(b,w=390,h=844,init=None,mock=LAG):
+def ctx(b,w=390,h=844,init=None,mock=LAG,cfg=None):
     c=b.new_context(viewport={'width':w,'height':h},timezone_id='Asia/Tokyo');pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)))
-    if init is not None:pg.add_init_script(f"({mock})({json.dumps(init)})")
+    if init is not None:pg.add_init_script(f"({mock})({json.dumps(init)},{json.dumps(cfg)})")
     return c,pg
 def load(pg,arr,t):
     pg.clock.install(time=t);pg.goto(APP)
@@ -49,6 +57,13 @@ with sync_playwright() as p:
     for _ in range(n-1):nxt(pg)
     pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(300)
     chk('1 閉じた日は 12/18',pg.evaluate("localStorage.getItem('ll-closed')")=='2026-12-18')
+    c.close()
+    # 何日も前に出ていたカード（今日でも昨日でもない日）は押した時刻で決め直す
+    c,pg=ctx(b);load(pg,arr,'2026-12-19T03:59:30+09:00');pg.clock.set_system_time('2026-12-20T18:00:00+09:00')
+    pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200)
+    for _ in range(pg.locator('#pane .dcdots i').count()-1):nxt(pg)
+    pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(300)
+    chk('1 今日でも昨日でもないカードの日は使わない（押した時刻で今日）',pg.evaluate("localStorage.getItem('ll-closed')")=='2026-12-20',pg.evaluate("localStorage.getItem('ll-closed')"))
     c.close()
     # 17時以降のカードは今日
     c,pg=ctx(b);load(pg,arr,'2026-12-19T18:00:00+09:00')
@@ -87,6 +102,44 @@ with sync_playwright() as p:
     pg.wait_for_timeout(800)
     end=[has(pg,'x1'),has(pg,'x2'),has(pg,'x0'),pg.evaluate("[...window.__docs.keys()].filter(k=>k[0]=='x')")]
     chk('2 削除した物は古い写しが届いても戻らない',first and mid==[False,False] and end==[False,False,True,['x0']],(first,mid,end))
+    c.close()
+    # いろいろな保存先：3つ続けて変える → 手元も保存先も全部残る
+    def three(pg):
+        pg.click('.setbtn');pg.wait_for_timeout(300)
+        pg.click('#pane [data-chip=mode][data-v=dark]');pg.wait_for_timeout(100)
+        pg.click('#pane [data-chip=accent][data-v=blue]');pg.wait_for_timeout(250)
+        pg.select_option('#pane [name=cardDay]','10')
+    def local(pg):  # 設定を開き直して手元の値を読む
+        pg.keyboard.press('Escape');pg.wait_for_timeout(100);pg.click('.setbtn');pg.wait_for_timeout(200)
+        r=[pg.input_value('#pane [name=mode]'),pg.input_value('#pane [name=accent]'),pg.input_value('#pane [name=cardDay]')];pg.keyboard.press('Escape');pg.wait_for_timeout(100);return r
+    def server(pg):s=pg.evaluate("window.__docs.get('settings')");return [s.get('mode'),s.get('accent'),str(s.get('cardDay'))]
+    WANT=['dark','blue','10']
+    for name,cfg in [('返事が先・写しが後',{'lag':300}),('古い写しが遅れて届く',{'lag':600}),('空の項目を落として返す',{'xf':'dropNull'}),('項目を足して返す',{'xf':'addTs'})]:
+        c,pg=ctx(b,init=[{**S0,'goalBy':None}]+routines,mock=LAG2,cfg=cfg);pg.clock.install(time=NOW);pg.goto(APP);pg.wait_for_timeout(800)  # goalBy:null は dropNull で落ちる
+        three(pg);seen=[]
+        for _ in range(8):pg.wait_for_timeout(150);seen.append(pg.evaluate("[document.querySelector('#pane [name=accent]')?.value,document.querySelector('#pane [name=cardDay]')?.value]"))
+        pg.wait_for_timeout(1200)
+        chk(f'2 {name}：続けて変えても手元・保存先に全部残る（途中で戻らない）',local(pg)==WANT and server(pg)==WANT and all(x==['blue','10'] for x in seen),(local(pg),server(pg),seen))
+        c.close()
+    # 項目を足して返す・写しを返さない：受け取ったあと5秒までは手元、5秒たったら写しを使う
+    c,pg=ctx(b,init=[S0]+routines,mock=LAG2,cfg={'xf':'addTs','fire':False});pg.clock.install(time=NOW);pg.goto(APP);pg.wait_for_timeout(800)
+    pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-chip=accent][data-v=blue]');pg.wait_for_timeout(600)
+    pg.evaluate("window.__ext({...window.__docs.get('settings'),cardDay:5})");pg.wait_for_timeout(200);r1=local(pg)
+    pg.clock.fast_forward(5000);pg.evaluate("window.__ext({...window.__docs.get('settings'),cardDay:6})");pg.wait_for_timeout(200);r2=local(pg)
+    chk('2 一致しないときは受け取って5秒たったら写しを使う',r1==['auto','blue','27'] and r2==['auto','blue','6'],(r1,r2))
+    c.close()
+    # 項目を足して返す・写しを返す：受け取ったあと写しを2回受け取ったら写しを使う
+    c,pg=ctx(b,init=[S0]+routines,mock=LAG2,cfg={'xf':'addTs'});pg.clock.install(time=NOW);pg.goto(APP);pg.wait_for_timeout(800)
+    pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-chip=accent][data-v=blue]');pg.wait_for_timeout(600)
+    pg.evaluate("window.__ext({...window.__docs.get('settings'),cardDay:5})");pg.wait_for_timeout(200)
+    chk('2 一致しないときは受け取ったあと写し2回目で写しを使う',local(pg)==['auto','blue','5'],local(pg))
+    c.close()
+    # 返事が来ない：60秒までは手元、60秒たったら写し（ほかの端末の変更）を使う
+    c,pg=ctx(b,init=[S0]+routines,mock=LAG2,cfg={'noAck':True});pg.clock.install(time=NOW);pg.goto(APP);pg.wait_for_timeout(800)
+    pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-chip=mode][data-v=dark]');pg.wait_for_timeout(300)
+    pg.evaluate("window.__ext({...window.__docs.get('settings'),cardDay:5})");pg.wait_for_timeout(200);r1=local(pg)
+    pg.clock.fast_forward(61000);pg.evaluate("window.__ext({...window.__docs.get('settings'),cardDay:6})");pg.wait_for_timeout(300);r2=local(pg)
+    chk('2 返事が来ない：60秒までは手元、60秒たったら写しを使う',r1[0]=='dark' and r2==['auto','pink','6'],(r1,r2))
     c.close()
     # 保存が速い改善案2（t23 のまね）でも今までどおり
     MOCK=open('tests/t23_qa_stage1.py',encoding='utf-8').read().split('MOCK="""')[1].split('"""')[0]
@@ -131,6 +184,13 @@ with sync_playwright() as p:
     chk('4 控えの lastBackup は変えない',st(pg).get('lastBackup')==1790000000000,st(pg))
     c.close()
 
+    # 控えに設定が入っていなければ書かない
+    c,pg=ctx(b);load(pg,[ST('2026-12-01')],NOW)
+    pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-a=importForm]');pg.wait_for_timeout(200)
+    pg.fill('#pane [name=j]',json.dumps(old[1:]));pg.click('#pane form button.pri');pg.wait_for_timeout(400);pg.click('#pane [data-a=impYes]');pg.wait_for_timeout(600)
+    chk('4 控えに設定がなければ lastBackup を書かない','lastBackup' not in st(pg),st(pg))
+    c.close()
+
     # ===== 5 予算の欄 =====
     c,pg=ctx(b);load(pg,[ST('2026-12-01',budget=110000,lastBackup=1797000000000)],NOW)
     pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-a=setTab][data-v=goal]')
@@ -150,6 +210,10 @@ with sync_playwright() as p:
     pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-a=setTab][data-v=goal]')
     pg.fill('#pane [name=budget]','80000');pg.keyboard.press('Escape');pg.wait_for_timeout(300)
     chk('6 入力中のままシートを閉じても保存される',st(pg)['budget']==80000 and not pg.evaluate("document.querySelector('#sh').classList.contains('open')"),st(pg)['budget'])
+    chk('6 保存できたときは「保存できませんでした」を出さない','保存できませんでした' not in pg.locator('#toast').inner_text())
+    pg.click('.setbtn');pg.wait_for_timeout(300);pg.click('#pane [data-a=setTab][data-v=goal]')
+    pg.fill('#pane [name=budget]','-1');pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+    chk('6 エラーのまま閉じたら「保存できませんでした」・値は前のまま',pg.locator('#toast').inner_text()=='保存できませんでした' and st(pg)['budget']==80000,(pg.locator('#toast').inner_text(),st(pg)['budget']))
     c.close()
     b.close()
 if errs:print('page errors:',errs)
