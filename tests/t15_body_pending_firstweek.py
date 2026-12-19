@@ -21,14 +21,13 @@ with sync_playwright() as p:
         pg.locator('.card:has(h2:text("予定と実際"))').screenshot(path=f'tests/out/vp6_{th}.png')
         pg.click('.setbtn');pg.wait_for_timeout(300);pg.locator('#pane').screenshot(path=f'tests/out/set_{th}.png')
         c.close()
-    # real mode: 3 years data -> pending banner + sheet
+    # real mode: 3 years data -> 未確認の帯は昨日の分だけ（2026-12-19 #5：まとめて確認のシートはなくなった）
     c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,timezone_id='Asia/Tokyo');pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.clock.install(time='2026-12-14T21:00:00+09:00')
     pg.goto(U);pg.evaluate("d=>localStorage.setItem('lifelens-v1',d)",json.dumps(data));pg.reload();pg.wait_for_timeout(1500)
-    bn=pg.locator('[data-a=pendSheet]');print('pend banner:',bn.count(), bn.inner_text() if bn.count() else '')
-    if bn.count():
-        bn.click();pg.wait_for_timeout(300);pg.locator('#pane').screenshot(path='tests/out/pend.png')
-        pg.click('#pane [data-a=confirmDays]');pg.wait_for_timeout(800);print('after confirm banner:',pg.locator('[data-a=pendSheet]').count(),pg.locator('[data-a=goDay].banner').count())
+    assert pg.locator('[data-a=pendSheet]').count()==0
+    bn=pg.locator('[data-a=goDay].banner');print('pend banner:',bn.count(), bn.inner_text() if bn.count() else '')
+    assert bn.count()<=1 and (bn.count()==0 or '昨日の予定が' in bn.inner_text())
     pg.click('nav [data-tab=review]');pg.wait_for_timeout(500)
     pg.click('[data-a=day][data-n="-7"]');pg.wait_for_timeout(500)
     print('real head:',pg.locator('#view .card p').first.inner_text())

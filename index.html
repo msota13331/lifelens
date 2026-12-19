@@ -53,7 +53,7 @@ h2{margin:0;font-size:18px;font-weight:700}
 .btn{white-space:nowrap}form.row .btn{flex:none}
 .seg{display:flex;background:var(--p2);border-radius:12px;padding:3px;margin-bottom:12px}
 .seg button{flex:1;min-height:38px;border-radius:9px;font-size:14px;font-weight:600;color:var(--sub)}
-.fold summary{display:flex;justify-content:space-between;align-items:center;min-height:32px;cursor:pointer;list-style:none}.fold summary::-webkit-details-marker{display:none}.fold summary h2{margin:0}.fold[open] summary span{font-size:0}.fold[open] summary span::after{content:'閉じる ▴';font-size:13px}.fold[open] summary{margin-bottom:10px}.subh{font-size:13px;font-weight:700;margin:12px 0 2px;color:var(--sub)}.sbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--p2);border-radius:12px;padding:6px 12px;margin:0 0 12px;font-size:13px;min-height:40px}.sbar .link{font-size:13px;white-space:nowrap;flex:none}.dcbtn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:var(--ink);font:inherit}.dcbtn .mo{flex:none;width:44px;height:44px;border-radius:50%;background:var(--p2);display:flex;align-items:center;justify-content:center}.dcbtn .mo svg{width:22px;height:22px}.dcdots{display:flex;gap:6px;margin:-2px 0 14px}.dcdots i{flex:1;height:5px;border-radius:3px;background:var(--ln)}.dcdots i.on{background:var(--acc)}.crow{padding:8px 0;border-top:1px solid var(--ln)}.crow small{display:block;font-size:12px;margin-top:2px;padding-left:16px}.band{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:0 0 10px}.band i{display:block;min-width:2px}.arc{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--ln);color:var(--ink)}.arc:first-of-type{border-top:0}.arc small{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}.arc span{font-size:14px;line-height:1.5}.dig{position:relative}.dig .x{position:absolute;top:10px;right:10px}.seg2{display:inline-flex;gap:4px;margin:0 0 12px;padding:3px;border:1px solid var(--ln);border-radius:999px}.seg2 button{min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub)}.seg2 button.on{background:var(--ink);color:var(--pn)}.seg button.on{background:var(--seg);color:var(--ink);box-shadow:var(--sh)}
+.fold summary{display:flex;justify-content:space-between;align-items:center;min-height:32px;cursor:pointer;list-style:none}.fold summary::-webkit-details-marker{display:none}.fold summary h2{margin:0}.fold[open] summary span{font-size:0}.fold[open] summary span::after{content:'閉じる ▴';font-size:13px}.fold[open] summary{margin-bottom:10px}.subh{font-size:13px;font-weight:700;margin:12px 0 2px;color:var(--sub)}.sbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--p2);border-radius:12px;padding:6px 12px;margin:0 0 12px;font-size:13px;min-height:40px}.sbar .link{font-size:13px;white-space:nowrap;flex:none}.sbtn{width:100%;border:0;text-align:left;color:var(--ink);font:inherit;font-size:13px;line-height:1.35}.sbtn .link{min-height:0}.dcbtn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:var(--ink);font:inherit}.dcbtn .mo{flex:none;width:44px;height:44px;border-radius:50%;background:var(--p2);display:flex;align-items:center;justify-content:center}.dcbtn .mo svg{width:22px;height:22px}.dcdots{display:flex;gap:6px;margin:-2px 0 14px}.dcdots i{flex:1;height:5px;border-radius:3px;background:var(--ln)}.dcdots i.on{background:var(--acc)}.crow{padding:8px 0;border-top:1px solid var(--ln)}.crow small{display:block;font-size:12px;margin-top:2px;padding-left:16px}.band{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:0 0 10px}.band i{display:block;min-width:2px}.arc{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--ln);color:var(--ink)}.arc:first-of-type{border-top:0}.arc small{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}.arc span{font-size:14px;line-height:1.5}.dig{position:relative}.dig .x{position:absolute;top:10px;right:10px}.seg2{display:inline-flex;gap:4px;margin:0 0 12px;padding:3px;border:1px solid var(--ln);border-radius:999px}.seg2 button{min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub)}.seg2 button.on{background:var(--ink);color:var(--pn)}.seg button.on{background:var(--seg);color:var(--ink);box-shadow:var(--sh)}
 .dot{width:10px;height:10px;border-radius:5px;flex:none}
 .li{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--ln);padding:6px 0}
 .li:first-of-type{border-top:0}
@@ -232,7 +232,7 @@ const incName=k=>{const f=incList().find(([x])=>x===k);return f?f[1]:String(k||'
 const MCOL={food:'#d99a3d',daily:'#7d8a91',hobby:'#a86bd9',social:'#8f9a2e',trans:'#2b9bb8',home:'#5b74d6',comm:'#4f8fa8',sub:'#c46a9a',ins:'#6f7fa8',other:'#9a8f86'};
 const DEF_EX=['ベンチプレス','ショルダープレス','ラットプルダウン'];
 
-let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'week'},sel=today(),calM=today().slice(0,7),wRange=30,loaded=false,saveErr=false,showRt=false,txLim=10,woLim=3,wLim=7,restEnd=0,fx=null,mRange=6,bRange=90,bOff=0,burnOpen=false,catOff=0,mShift=0,revM=null,revP='week',wkAuto=true,txOpen=false,dcStep=0,dnAwake=false,arcLim=6,catVar=true,calOpen=false,qtx=[],qDue=null,qDue2='none',qDate='',drag=null,swipe=null,evP='week',evSel=null;/* evP：1日の評価の週ごと／月ごと。evSel：選んだ日 {k:期間, d:日付} */
+let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'week'},sel=today(),calM=today().slice(0,7),wRange=30,loaded=false,saveErr=false,showRt=false,txLim=10,woLim=3,wLim=7,restEnd=0,fx=null,mRange=6,bRange=90,bOff=0,burnOpen=false,catOff=0,mShift=0,revM=null,revP='week',wkAuto=true,txOpen=false,dcStep=0,dcDay=null,dcS=[0,1,2,3,4],dnAwake=false,arcLim=6,catVar=true,calOpen=false,qtx=[],qDue=null,qDue2='none',qDate='',drag=null,swipe=null,evP='week',evSel=null;/* evP：1日の評価の週ごと／月ごと。evSel：選んだ日 {k:期間, d:日付} */
 /* 写真の係（試作）。お試し版で組み立てたときだけ中身が入る。空なら写真の部品は何も出ない */
 let PH=null;
 
@@ -292,7 +292,8 @@ function evHead(c,p,unit){if(!c.n&&!c.wn)return `この${unit}はまだ評価が
 /* 地図の1日ずつの点の位置。実際の x・y（× EVK）に置く。片方だけの日は、ない方を 0 とする。
    まったく同じ位置の日だけ、日付の古い順で六角形の決まった席に少しずらす（毎回同じ） */
 const EVK=.85;/* -1〜1 を地図の中に収める倍率（4つの言葉と点が重ならない） */
-const EVSP=.08,EVSEAT=(()=>{const D=[0,1,2,3,4,5].map(i=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]),o=[[0,0]];for(let k=1;k<=4;k++)for(let s=0;s<6;s++)for(let j=0;j<k;j++)o.push([(k*D[s][0]+j*D[(s+2)%6][0])*EVSP,(k*D[s][1]+j*D[(s+2)%6][1])*EVSP]);return o})();
+/* EVSP：同じ位置の日をずらす間かく（点の半径4.5・選んだ日5.6でも重ならない。2026-12-19 に .08 から） */
+const EVSP=.095,EVSEAT=(()=>{const D=[0,1,2,3,4,5].map(i=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]),o=[[0,0]];for(let k=1;k<=4;k++)for(let s=0;s<6;s++)for(let j=0;j<k;j++)o.push([(k*D[s][0]+j*D[(s+2)%6][0])*EVSP,(k*D[s][1]+j*D[(s+2)%6][1])*EVSP]);return o})();
 function evDots(pts){const used={};return pts.filter(o=>o.x!=null||o.y!=null).sort((a,b)=>a.date<b.date?-1:1).map(o=>{const cx=(o.x||0)*EVK,cy=(o.y||0)*EVK,k=cx+','+cy,i=used[k]=(used[k]??-1)+1,st=EVSEAT[Math.min(i,EVSEAT.length-1)];return{date:o.date,x:cx+st[0],y:cy+st[1]}})}
 function planList(d){
   const out=[],lo=dn(d)*1440,hi=lo+1440,fsd=futStartDay(),T=today();/* 時計がずれて始めたときの読みかえ（データは書きかえない） */
@@ -310,8 +311,6 @@ const skipped=pid=>items.has('skip:'+pid);
 const status=p=>entryFor(p.id)?'done':skipped(p.id)?'skip':'open';
 /* 予定は「終わった日」で確認する（23:30〜7:00の睡眠は翌朝に確認） */
 function pending(d){const lo=dn(d)*1440,n=nowAbs(),hi=Math.min(lo+1440,n),sa=startAbs();return planList(d).filter(p=>p.b>lo&&p.b<=hi&&(sa==null||p.b>sa)&&status(p)==='open')}/* 始めた時刻より前に終わった予定は数えない */
-/* 確認していない予定がある日（今日を除く直近7日。記録を始めた日より前は数えない） */
-function pendDays(T){const first=startDay(),out=[];if(!first)return[];for(let i=1;i<=7;i++){const d=addD(T,-i);if(d<first)break;const ps=pendOpen(d);if(ps.length)out.push({d,n:ps.length,ps})}return out}
 /* ほかの記録でほぼ埋まっている予定は、記録済みとみなして数えない */
 function pendOpen(d){return pending(d).filter(p=>{let c=0;for(const e of entriesIn(p.a,p.b))c+=Math.min(e.b,p.b)-Math.max(e.a,p.a);return c<(p.b-p.a)*.9})}
 /* その日の「数え始め」（通算の分）。始めた時刻より前は数えない。
@@ -346,13 +345,27 @@ const LK=window.LL_PHOTO_TRY?'lifelens-try-v1':'lifelens-v1';
 /* 小さな印（ll-closed など）の名前。お試し版は ll-try-… にする */
 const lk=n=>window.LL_PHOTO_TRY?n.replace(/^ll-/,'ll-try-'):n;
 const timers={},pend={};/* pend：待っているまとめ書き（id → 書く関数） */
+/* 改善案2：まだ保存先に届いていない手元の変更（id → {v:書いた中身（消したときは null）, q:何回目の書き込みか, at:入れた時刻, ok:保存先が受け取った時刻, n:受け取ったあとに届いた写しの数}）。
+   保存先から写しが届いたとき、その写しがこの変更を含むまでは手元の値を優先する（遅い保存で、続けて変えた分が元に戻らないように）。
+   ただし、受け取ったあと写しを2回受け取るか5秒たったら、または入れてから60秒たったら、あきらめて写しを使う（ほかの端末の変更を無視し続けない） */
+const unsent=new Map();let _wq=0;
+/* 中身が同じか（項目の並び順と、空（null）の項目があるかないかは気にしない。保存先が空の項目を落としても同じと見る） */
+const sameDoc=(a,b)=>{const k=x=>x&&typeof x==='object'?Array.isArray(x)?'['+x.map(k).join(',')+']':'{'+Object.keys(x).filter(n=>x[n]!=null).sort().map(n=>JSON.stringify(n)+':'+k(x[n])).join(',')+'}':JSON.stringify(x);return k(a)===k(b)};
+/* 届いた写し m に、まだ届いていない手元の変更を重ねる */
+function keepUnsent(m){const now=Date.now();for(const[id,u]of unsent){const got=m.get(id);
+  if(u.v===null?!got:got&&sameDoc(got,u.v)){unsent.delete(id);continue}/* 写しに入ったので、これからは写しを使う */
+  if(u.ok)u.n++;
+  if(now-u.at>=6e4||(u.ok&&(u.n>=2||now-u.ok>=5e3))){unsent.delete(id);continue}/* 待ちすぎ：写しを使う */
+  if(u.v===null)m.delete(id);else m.set(id,u.v)}return m}
 /* ページを閉じる・裏に回るときは、待っているまとめ書きをすぐ書く */
 function flushSoft(){for(const id of Object.keys(pend)){const go=pend[id];delete pend[id];clearTimeout(timers[id]);go()}}
 addEventListener('pagehide',flushSoft);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSoft()});
 function persist(o,remove,soft){
   if(sample)return;
   if(store&&store.db){
-    const go=()=>{const d=store.db.doc(store.path+'/'+o.id);(remove?d.delete():d.set(o)).catch(()=>toast('保存に失敗しました。通信状態を確認してください'))};
+    const q=++_wq,mine=()=>{const u=unsent.get(o.id);return u&&u.q===q?u:null};
+    unsent.set(o.id,{v:remove?null:o,q,at:Date.now(),ok:0,n:0});/* 届くまで手元の値を優先する（まとめ書きを待っている間も） */
+    const go=()=>{const d=store.db.doc(store.path+'/'+o.id);(remove?d.delete():d.set(o)).then(()=>{const u=mine();if(u&&!u.ok)u.ok=Date.now()},()=>{if(mine())unsent.delete(o.id);/* 失敗したら手元の値にこだわらない */toast('保存に失敗しました。通信状態を確認してください')})};
     clearTimeout(timers[o.id]);delete pend[o.id];/* すぐ書くときは、待っているまとめ書きを取り消す（あとから古い中身で上書きしないため） */
     if(soft){pend[o.id]=go;timers[o.id]=setTimeout(()=>{delete pend[o.id];go()},900)}else go();
   }else{
@@ -391,7 +404,8 @@ async function boot(){
       const docs=snap.docs||[];
       if(!docs.length&&snap.metadata&&snap.metadata.fromCache)return;
       clearTimeout(t);
-      if(docs.length){sample=false;items=new Map(docs.map(d=>{const o={...d.data()};return[o.id,o]}))}
+      const m=keepUnsent(new Map(docs.map(d=>{const o={...d.data()};return[o.id,o]})));/* まだ届いていない手元の変更は残す */
+      if(m.size){sample=false;items=m}
       else if(!loaded||!sample){sample=true;items=makeSample()}
       loaded=true;render();
     },()=>{clearTimeout(t);if(!loaded){store={local:true};loadLocal()}});
@@ -542,8 +556,12 @@ function timeline(T){
 /* ホームの追加カード：バックアップの声かけ、日曜夜のまとめ、よく使う支出 */
 function homeExtras(T,hr){
   const P={backup:'',week:'',quick:''},st=S(),now=Date.now();
-  if(!sample){const lb=st.lastBackup||0,old=all('entry').concat(all('tx')).length>30;
-    if(old&&now-lb>30*864e5)P.backup+=`<div class="banner"><p><b>${lb?'前回のバックアップから30日以上たちました。':'まだバックアップがありません。'}</b>記録はこの端末にあるので、控えを取っておくと安心です。</p><button class="btn sm pri" data-a="exportData">今すぐ保存</button></div>`}
+  if(!sample){const lb=st.lastBackup||0,old=all('entry').concat(all('tx')).length>30,sd=startDay();
+    /* ホーム画面版だけ：始めて7日目以降、一度もバックアップしていなければ記録の数によらず声をかける */
+    let shut=false;try{shut=localStorage.getItem(lk('ll-bk7'))==='1'}catch(e){}/* ×で閉じた印（記録のデータとは別） */
+    const wk=!!(store&&store.local)&&!lb&&!!sd&&dn(T)-dn(sd)>=6&&!shut,o30=old&&now-lb>30*864e5;
+    /* 7日目の声かけだけで出ているときは「×」で閉じられる。閉じたあとは30件のルールだけ */
+    if(o30||wk)P.backup+=`<div class="banner"${o30?'':' style="position:relative;padding-right:50px"'}>${o30?'':'<button class="ib" style="position:absolute;top:6px;right:6px;width:36px;height:36px" data-a="bkShut" aria-label="バックアップの声かけを閉じる">×</button>'}<p><b>${lb?'前回のバックアップから30日以上たちました。':'まだバックアップがありません。'}</b>記録はこの端末にあるので、控えを取っておくと安心です。</p><button class="btn sm pri" data-a="exportData">今すぐ保存</button></div>`}
   /* 先週のふりかえり：2列に3つなら3つ目（体重）は1行を全部使う。1日の評価のマスがあれば2×2 */
   {const lm=addD(T,-((wday(T)+6)%7)-7);if(st.digSeen!==lm){const W=weekStat(lm),E=evalStat(Array.from({length:7},(_,i)=>addD(lm,i)));/* 先週に点が3日以上あれば「1日の評価」のマスを足して2×2にする */if(W&&W.tot>0)P.week+=`<div class="card dig"><button class="ib x" data-a="digDone" data-d="${lm}" aria-label="先週のふりかえりをしまう">×</button><div class="hd" style="padding-right:44px"><h2>先週のふりかえり</h2></div><small class="mute" style="display:block;margin:-6px 0 6px">${wkLabel(lm)} · 記録 ${W.rec}%</small><p style="margin:0 0 12px;font-size:17px;font-weight:700;line-height:1.5">${W.head}</p><div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px"><div><small>支出</small><b class="num">${yen(W.spend)}</b></div><div><small>ジム</small><b class="num">${W.gymN}回</b></div><div${E.n>=3?'':' style="grid-column:1/-1"'}><small>体重 7日平均の変化</small><b class="num">${kdTxt(W.kd)}</b></div>${E.n>=3?`<div class="evtile"><small>1日の評価</small><b class="num" style="display:flex;align-items:center;gap:8px">${evShort(E)}${evMini(E.pos)}</b></div>`:''}</div><div class="acts" style="margin-top:12px"><button class="btn ghost" data-a="goWk" data-d="${lm}">くわしく見る ›</button><button class="btn ghost" data-a="digDone" data-d="${lm}">読んだ</button></div></div>`}}
   const cnt=new Map(),since=addD(T,-60);for(const x of all('tx'))if(x.type==='out'&&x.date>=since&&!x.recId&&!x.entryId){const k=(x.memo||'')+'|'+x.mc;const c=cnt.get(k)||{n:0,x,am:new Map()};c.n++;c.am.set(x.amt,(c.am.get(x.amt)||0)+1);cnt.set(k,c)}
@@ -567,23 +585,33 @@ function evPaint(box,o,tk,tv){if(!box)return;o=o||{};
 const evRepaint=d=>pane.querySelectorAll(`[data-evbox="${d}"]`).forEach(b=>evPaint(b,evGet(d)));
 /* 今日を閉じる：夜に1分で、予定の確認 → 支出 → 体重 → 明日のToDo → 今日のまとめ */
 const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
-function dcCard(T,hr){if(hr<17&&!sample)return'';let done=false;try{done=localStorage.getItem(lk('ll-closed'))===T}catch(e){}
-  return `<button class="card dcbtn" data-a="dcOpen"><span class="mo" style="color:var(--acc)">${MOON}</span><span style="flex:1"><b style="font-size:17px">${done?'今日は閉じました':'今日を閉じる'}</b><br><span class="mute" style="font-size:13px">${done?'見直す':'1分で、今日の記録をしめくくる'}</span></span><span class="mute">›</span></button>`}
+/* どの日を閉じるか：17時〜は今日、0:00〜3:59 は前の日（始めた日より前なら出さない）。それ以外は null（カードを出さない）。サンプル表示はいつでも今日 */
+function dcDayFor(T,hr){if(sample||hr>=17)return T;if(hr>=4)return null;const D=addD(T,-1),fs=startDay();return fs&&fs<=D?D:null}
+function dcCard(T,hr){const D=dcDayFor(T,hr);if(!D)return'';let done=false;try{done=localStorage.getItem(lk('ll-closed'))===D}catch(e){}
+  return `<button class="card dcbtn" data-a="dcOpen" data-d="${D}"><span class="mo" style="color:var(--acc)">${MOON}</span><span style="flex:1"><b style="font-size:17px">${done?'今日は閉じました':'今日を閉じる'}</b><br><span class="mute" style="font-size:13px">${done?'見直す':D!==T?jd(D)/* 前の日の分は日付を出す（読み違えないため） */:'1分で、今日の記録をしめくくる'}</span></span><span class="mute">›</span></button>`}
+/* 今日を閉じるで出す手順（開いた時に決めて、閉じるまで変えない）。
+   ③体重は閉じる日を含む直近14日に記録があるときだけ、④明日のToDoは未完了があるか14日以内に完了したものがあるときだけ。サンプル表示は5つとも */
+function dcStepsFor(D){if(sample)return[0,1,2,3,4];const lo=addD(D,-13),out=[0,1];
+  if(all('w').some(w=>w.date>=lo&&w.date<=D))out.push(2);
+  if(all('task').some(t=>!t.done||(t.doneAt&&ymd(new Date(t.doneAt))>=lo)))out.push(3);
+  out.push(4);return out}
+/* 出す手順の中で n 個先（マイナスは前）の手順。端より先へは行かない */
+const dcNext=(s,n)=>{const i=dcS.indexOf(s);return dcS[Math.max(0,Math.min(dcS.length-1,(i<0?0:i)+n))]};
 function dayLine(T){const lo=dn(T)*1440,hi=Math.min(lo+1440,nowAbs()),lo2=dayLo(T),at=catTotals(entriesIn(lo,hi),lo,hi),tot=Object.values(at).reduce((a,v)=>a+v,0),top=Object.entries(at).filter(([k])=>k!=='sleep'&&k!=='free').sort((a,b)=>b[1]-a[1])[0];
   const sp=all('tx').filter(x=>x.type==='out'&&x.date===T).reduce((a,x)=>a+x.amt,0),td=all('task').filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T).length;
   return {rec:hi>lo2?Math.min(100,Math.round(tot/(hi-lo2)*100)):0,top,sp,td}}/* 割合は始めた時刻から */
-function dayClose(step){dcStep=step;const T=today(),N=5,dots=`<div class="dcdots">${Array.from({length:N},(_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
+function dayClose(step){dcStep=step;const T=dcDay||today(),pos=dcS.indexOf(step),dots=`<div class="dcdots">${dcS.map((_,i)=>`<i class="${i<=pos?'on':''}"></i>`).join('')}</div>`;/* T＝閉じる日（0〜4時は前の日） */
   const nav=(next='次へ')=>`<div class="acts">${step?'<button type="button" class="btn ghost" data-a="dcGo" data-n="-1">戻る</button>':''}<button type="button" class="btn pri" data-a="dcGo" data-n="1">${next}</button></div>`;
   let h=`<h2>今日を閉じる</h2>${dots}`;
-  if(step===0){const ps=pending(T).concat(planList(T).filter(p=>p.a<nowAbs()&&p.b>nowAbs()&&status(p)==='open'));
+  if(step===0){const ps=pending(T).concat(T===today()?planList(T).filter(p=>p.a<nowAbs()&&p.b>nowAbs()&&status(p)==='open'):[]);/* 前の日の分では、まだ続いている予定（夜の睡眠など）は出さない */
     h+=`<h3 class="subh" style="margin-top:0">予定はどうでしたか？</h3>${ps.length?ps.map(p=>`<div class="row" style="gap:8px;min-height:52px;border-top:1px solid var(--ln)">${cdot(p.cat)}<span style="flex:1;min-width:0"><b>${esc(p.title)}</b><br><span class="mute num" style="font-size:12px">${hm(p.a)}–${hm(p.b)}</span></span><button class="btn sm pri" data-a="dcPlan" data-id="${esc(p.id)}" data-v="ok">予定どおり</button><button class="btn sm ghost" data-a="dcPlan" data-id="${esc(p.id)}" data-v="skip">しなかった</button></div>`).join('')+(ps.length>1?`<button class="link" style="margin-top:8px" data-a="dcPlan" data-v="all">すべて予定どおりにする</button>`:''):'<p class="empty">確認する予定はありません ✓</p>'}${nav()}`;open(h);return}
   if(step===1){const tx=all('tx').filter(x=>x.date===T).sort((a,b)=>a.id<b.id?-1:1),sp=tx.filter(x=>x.type==='out').reduce((a,x)=>a+x.amt,0);
-    h+=`<h3 class="subh" style="margin-top:0">今日の支出 <span class="num">${yen(sp)}</span></h3>${tx.map(x=>`<div class="row" style="justify-content:space-between;min-height:36px;border-top:1px solid var(--ln);font-size:14px"><span>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</span><b class="num">${x.type==='in'?'+':''}${yen(x.amt)}</b></div>`).join('')||'<p class="empty" style="margin:4px 0">まだありません</p>'}<p class="mute" style="margin:12px 0 6px;font-size:13px">書き忘れはありませんか？</p><div class="row" style="gap:6px;flex-wrap:wrap">${qtx.map((x,i)=>`<button class="chip" data-a="dcTx" data-i="${i}"><span class="dot" style="background:${MCOL[x.mc]||'#999'}"></span>${esc(x.memo||MCN[x.mc])} <span class="num">${yen(x.amt)}</span></button>`).join('')}<button class="chip" data-a="txForm">ほかの支出…</button></div>${nav()}`;open(h);return}
-  if(step===2){const w=items.get('w:'+T),ws=all('w').sort((a,b)=>a.date<b.date?-1:1),last=w?w.kg:(ws.length?ws[ws.length-1].kg:null);/* 体重0件なら空欄・±なし。今日の分があればその値で直せる */
+    h+=`<h3 class="subh" style="margin-top:0">今日の支出 <span class="num">${yen(sp)}</span></h3>${tx.map(x=>`<div class="row" style="justify-content:space-between;min-height:36px;border-top:1px solid var(--ln);font-size:14px"><span>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</span><b class="num">${x.type==='in'?'+':''}${yen(x.amt)}</b></div>`).join('')||'<p class="empty" style="margin:4px 0">まだありません</p>'}<p class="mute" style="margin:12px 0 6px;font-size:13px">書き忘れはありませんか？</p><div class="row" style="gap:6px;flex-wrap:wrap">${qtx.map((x,i)=>`<button class="chip" data-a="dcTx" data-i="${i}" data-d="${T}"><span class="dot" style="background:${MCOL[x.mc]||'#999'}"></span>${esc(x.memo||MCN[x.mc])} <span class="num">${yen(x.amt)}</span></button>`).join('')}<button class="chip" data-a="txForm" data-d="${T}">ほかの支出…</button></div>${nav()}`;open(h);return}
+  if(step===2){const w=items.get('w:'+T),ws=all('w').sort((a,b)=>a.date<b.date?-1:1),last=w?w.kg:(ws.length?ws[ws.length-1].kg:null);/* 体重0件なら空欄・±なし（この手順は直近14日に体重があるときだけ出すので、last==null はサンプル表示のときだけ通る）。今日の分があればその値で直せる */
     h+=`<h3 class="subh" style="margin-top:0">体重</h3><form data-f="dcw"><div class="step">${last==null?'':'<button type="button" data-step="-0.1" aria-label="0.1kg減らす">−</button>'}<input class="in num" name="kg" inputmode="decimal" value="${last==null?'':last.toFixed(1)}" ${last==null?'placeholder="0.0" ':''}aria-label="体重（kg）">${last==null?'':'<button type="button" data-step="0.1" aria-label="0.1kg増やす">＋</button>'}</div><div class="err" id="err"></div><div class="acts"><button type="button" class="btn ghost" data-a="dcGo" data-n="-1">戻る</button>${w?'<button class="btn pri">次へ</button>':'<button type="button" class="btn ghost" data-a="dcGo" data-n="1">はからない</button><button class="btn pri">記録して次へ</button>'}</div></form>`;
     open(h,v=>{if(!String(v.kg||'').trim())return'体重を入れてください';const kg=Math.round(Number(String(v.kg).replace(',','.'))*10)/10;if(!(kg>20&&kg<300))return'体重を確認してください';
-      const w0=items.get('w:'+T);if(w0&&Math.round(w0.kg*10)/10===kg){dayClose(3);return}/* 変えていなければ何も書かない */
-      const t=track(()=>put({...(w0||{}),id:'w:'+T,kind:'w',date:T,kg}));dayClose(3);if(w0)toast('体重を直しました',t.undo)});return}
+      const w0=items.get('w:'+T);if(w0&&Math.round(w0.kg*10)/10===kg){dayClose(dcNext(2,1));return}/* 変えていなければ何も書かない */
+      const t=track(()=>put({...(w0||{}),id:'w:'+T,kind:'w',date:T,kg}));dayClose(dcNext(2,1));if(w0)toast('体重を直しました',t.undo)});return}
   if(step===3){const tm=addD(T,1),ts=all('task').filter(t=>!t.done&&t.due===tm);
     h+=`<h3 class="subh" style="margin-top:0">明日のToDo</h3>${ts.map(t=>`<div class="row" style="min-height:40px;border-top:1px solid var(--ln);font-size:15px">・${esc(t.title)}</div>`).join('')||'<p class="empty" style="margin:4px 0">まだありません</p>'}<form data-f="dct" class="row" style="margin-top:8px"><input class="in" name="t" placeholder="明日やることを追加" aria-label="明日やることを追加"><button class="btn" style="flex:none;border-radius:12px;padding:0 18px">追加</button></form>${nav()}`;
     open(h,v=>{const t=(v.t||'').trim();if(!t)return'';put({id:uid(),kind:'task',title:t,due:addD(T,1),done:false});dayClose(3)});return}
@@ -617,9 +645,9 @@ function vToday(){
   }
   h+='</div>';
   const X=homeExtras(T,hr);h+=X.backup;const blocks={week:X.week,quick:X.quick};
-  const yPend=pending(addD(T,-1)).length;
-  {const dr=dueRecs(T.slice(0,7)).filter(r=>r.day<=Number(T.slice(8)));if(dr.length)h+=`<button class="banner" style="width:100%;text-align:left" data-a="goMoney"><p>定期の${dr.length===1?'「'+esc(dr[0].title)+'」':'項目 <b>'+dr.length+'件</b>'}がまだ記録されていません。確認する ›</p></button>`}
-  {const pd=pendDays(T);if(pd.length===1&&pd[0].d===addD(T,-1))h+=`<button class="banner" style="width:100%;text-align:left" data-a="goDay" data-d="${pd[0].d}"><p>昨日の予定が <b>${pd[0].n}件</b> 未確認です。確認する ›</p></button>`;else if(pd.length===1)h+=`<button class="banner" style="width:100%;text-align:left" data-a="goDay" data-d="${pd[0].d}"><p>${jd(pd[0].d)}の予定が <b>${pd[0].n}件</b> 未確認です。確認する ›</p></button>`;else if(pd.length)h+=`<button class="banner" style="width:100%;text-align:left" data-a="pendSheet"><p>この${pd.length}日で、未確認の予定が <b>${pd.reduce((a,x)=>a+x.n,0)}件</b> あります。まとめて確認する ›</p></button>`}
+  {const dr=dueRecs(T.slice(0,7)).filter(r=>r.day<=Number(T.slice(8)));if(dr.length)h+=`<button class="sbar sbtn" data-a="goMoney"><span>定期の${dr.length===1?'「'+esc(dr[0].title)+'」':'項目 <b>'+dr.length+'件</b>'}がまだ記録されていません</span><span class="link">確認する ›</span></button>`}/* サンプルの帯と同じ灰色の細い帯 */
+  /* 未確認の帯は「昨日」だけ数える（2日前より前は予定タブのその日の画面で確認できる） */
+  {const yd=addD(T,-1),fs=startDay();const ps=fs&&yd>=fs?pendOpen(yd):[];if(ps.length)h+=`<button class="banner" style="width:100%;text-align:left" data-a="goDay" data-d="${yd}"><p>昨日の予定が <b>${ps.length}件</b> 未確認です。確認する ›</p></button>`}
   blocks.flow=timeline(T);const DC=dcCard(T,hr);
   const tasks=all('task'),open=tasks.filter(t=>!t.done&&t.due&&t.due<=T).sort((a,b)=>a.due<b.due?-1:1),doneT=tasks.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T);
   {const tmD=addD(T,1),tmL=tasks.filter(t=>!t.done&&t.due===tmD),later=tasks.filter(t=>!t.done&&(!t.due||t.due>tmD)).length,qd=qDue??(hr>=18?'1':'0');
@@ -763,7 +791,7 @@ function evMapSVG(st,prevPos,selD){const C=150,S=110,P=(u,v)=>[(C+u*S).toFixed(1
   const dots=evDots(st.pts);
   /* 押せる範囲：見えない大きめの円を先に描く（点どうしが近いときは、上に描いた見える点が優先） */
   g+=dots.map(p=>{const[x,y]=P(p.x,p.y);return `<g data-a="evSel" data-d="${p.date}"><circle cx="${x}" cy="${y}" r="13" fill="transparent"/></g>`}).join('');
-  g+=dots.map(p=>{const[x,y]=P(p.x,p.y),on=p.date===selD;return `<circle data-a="evSel" data-d="${p.date}" cx="${x}" cy="${y}" r="${on?4.6:3.6}" fill="${on?EVBLUE:'var(--sub)'}" fill-opacity="${on?1:.6}"/>`}).join('');
+  g+=dots.map(p=>{const[x,y]=P(p.x,p.y),on=p.date===selD;return `<circle data-a="evSel" data-d="${p.date}" cx="${x}" cy="${y}" r="${on?5.6:4.5}" fill="${on?EVBLUE:'var(--sub)'}" fill-opacity="${on?1:.6}"/>`}).join('');
   /* ○（先週）と◎（今週）は飾り。押せないようにして、下の点を押せるようにする */
   if(prevPos){const[x,y]=P(prevPos.x*EVK,prevPos.y*EVK);g+=`<circle class="evprev" style="pointer-events:none" cx="${x}" cy="${y}" r="9" fill="none" stroke="var(--sub)" stroke-width="1.8"/>`}
   if(st.pos){const[x,y]=P(st.pos.x*EVK,st.pos.y*EVK);g+=`<g class="evavg" style="pointer-events:none"><circle cx="${x}" cy="${y}" r="9" fill="var(--pn)" fill-opacity=".6" stroke="var(--acc)" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="3.6" fill="var(--acc)"/></g>`}
@@ -894,13 +922,13 @@ function vReview(){
       const parts=ks.filter(([k,o])=>o.v>0).map(([k,o])=>({k,v:o.v,n:MCN[k]||'その他',c:MCOL[k]||'#999'})),bud=S().catBud||{},cnd=new Date(cy,cmn,0).getDate();
       const budTxt=(k,v)=>{const bd=bud[k];if(!bd)return'';const pace=isNow?bd*Number(T.slice(8))/cnd:bd;return v>bd?`<small style="color:var(--warn)">予算 ${yen(bd)} · ${yen(v-bd)} 超過</small>`:v>pace?`<small style="color:#c98a16">予算 ${yen(bd)} · ペースが早め（残り ${yen(bd-v)}）</small>`:`<small class="mute">予算 ${yen(bd)} · 残り ${yen(bd-v)}</small>`};
       h+=`<div class="card" id="catcard"><div class="hd"><h2>${cmn}月の使いみち${isNow?'（途中）':''}</h2></div><div class="seg2" style="margin:0 0 10px"><button class="${catVar?'on':''}" data-a="catVar" data-v="1">変動費だけ</button><button class="${catVar?'':'on'}" data-a="catVar" data-v="0">全体</button></div>${ctot?`<div class="row" style="gap:14px;align-items:center">${pieSVG(parts,catVar?'変動費':'支出',man(ctot),'使いみちの割合')}<div style="flex:1;min-width:0">${pieLegend(parts,ctot)}</div></div>`:''}${ks.map(([k,o])=>`<div class="crow"><div class="row" style="justify-content:space-between;gap:8px"><span class="row" style="gap:6px">${`<span class="dot" style="background:${MCOL[k]||'#999'}"></span>`}${MCN[k]||'その他'}${!catVar&&o.f?'<small class="mute" style="font-size:11px">固定費</small>':''}</span><b class="num">${yen(o.v)}</b></div>${budTxt(k,o.v)}</div>`).join('')||'<p class="empty">この月の記録はありません</p>'}${catOff?`<div style="text-align:center;margin-top:6px"><button class="link" data-a="catm" data-n="0">${m}月に戻る ›</button></div>`:''}</div>`;}
-    h+=`<div class="card"><div class="hd"><h2>月ごとの収支</h2></div><div class="row" style="gap:8px;margin:0 0 6px"><button class="ib" data-a="mpan" data-n="-1" aria-label="前の期間">‹</button><div id="mrange" style="flex:1;text-align:center;font-size:14px;font-weight:700;line-height:1.4"></div><button class="ib" id="mnext" data-a="mpan" data-n="1" aria-label="次の期間">›</button></div><svg id="mchart" data-m="${mo}" style="width:100%;height:200px;display:block;touch-action:pan-y" role="img" aria-label="月ごとの収入と支出。緑の枠が収入、中の棒が支出、上の数字が残ったお金"></svg><div class="row mute" style="gap:14px;font-size:12px;flex-wrap:wrap;margin-top:4px"><span class="row" style="gap:6px"><i style="width:12px;height:12px;background:var(--acc);border-radius:3px"></i>変動費</span><span class="row" style="gap:6px"><i style="width:12px;height:12px;background:var(--sub);opacity:.55;border-radius:3px"></i>固定費</span><span class="row" style="gap:6px"><i style="width:12px;height:12px;border:1.5px solid var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border-radius:3px"></i>収入</span></div><div style="text-align:center;margin-top:6px"><button class="link" id="mback" data-a="mpan" data-n="0" style="display:none"></button></div></div>`;
+    h+=`<div class="card"><div class="hd"><h2>月ごとの収支</h2></div><div class="row" style="gap:8px;margin:0 0 6px"><button class="ib" data-a="mpan" data-n="-1" aria-label="前の期間">‹</button><div id="mrange" style="flex:1;text-align:center;font-size:14px;font-weight:700;line-height:1.4"></div><button class="ib" id="mnext" data-a="mpan" data-n="1" aria-label="次の期間">›</button></div><svg id="mchart" data-m="${mo}" style="width:100%;height:200px;display:block;touch-action:pan-y" role="img" aria-label="月ごとの収入と支出。緑の枠が収入、中の棒が支出、上の数字が残ったお金"></svg><div class="row mute" style="gap:14px;font-size:12px;flex-wrap:wrap;margin-top:4px"><span class="row" style="gap:6px"><i style="width:12px;height:12px;background:var(--sub);opacity:.9;border-radius:3px"></i>変動費</span><span class="row" style="gap:6px"><i style="width:12px;height:12px;background:var(--sub);opacity:.55;border-radius:3px"></i>固定費</span><span class="row" style="gap:6px"><i style="width:12px;height:12px;border:1.5px solid var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border-radius:3px"></i>収入</span></div><div style="text-align:center;margin-top:6px"><button class="link" id="mback" data-a="mpan" data-n="0" style="display:none"></button></div></div>`;
     {const ser=balanceSeries(addD(T,-bRange+1),T);
       if(!ser)h+=`<div class="card"><div class="hd"><h2>預貯金の推移</h2></div><p style="margin:0 0 10px">今の預貯金の合計を一度入れると、そのあとの収入と支出の記録から推移を出します。</p><button class="btn" style="width:100%" data-a="balForm">今の残高を入れる</button></div>`;
       else{const cur=ser[ser.length-1].v,ago=ser[Math.max(0,ser.length-31)].v,df=cur-ago,snaps=all('bal').sort((a,b)=>a.date<b.date?1:-1);
         h+=`<div class="card"><div class="hd"><h2>預貯金の推移</h2><span>記録からの計算</span></div><div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big num">${yen(cur)}</span><span class="num" style="font-weight:700;color:${df>=0?'var(--ok)':'var(--warn)'}">30日で ${df>=0?'+':'−'}${yen(Math.abs(df))}</span></div><div class="row" style="gap:6px;margin:12px 0 4px"><div class="seg2" style="margin:0">${[[90,'3か月'],[365,'1年']].map(([v,l])=>`<button type="button" class="${bRange===v?'on':''}" aria-pressed="${bRange===v}" data-a="br" data-v="${v}">${l}</button>`).join('')}</div><span style="flex:1"></span><button class="btn sm ghost" data-a="balForm">残高を入れ直す</button></div><div class="row" style="justify-content:space-between;margin:8px 0 4px"><button class="ib" id="bprev" data-a="bpan" data-n="-1" aria-label="前の期間を見る">‹</button><span id="brange" class="num" style="font-size:13px;font-weight:700;text-align:center;line-height:1.4"></span><button class="ib" id="bnext" data-a="bpan" data-n="1" aria-label="次の期間を見る">›</button></div><svg id="bchart" style="width:100%;height:190px;display:block;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none" role="img" aria-label="預貯金の推移。左右にスワイプすると前後の期間を見られます。丸は残高を入れた日"></svg><div style="text-align:center"><button class="link" id="btoday" data-a="bpan" data-n="0" style="display:none">今日に戻る ›</button></div><p class="mute" style="margin:2px 0 0;font-size:12px">丸は残高を入れた日。ほかの日は記録から計算しています。</p>${snaps.length?`<details style="margin-top:8px"><summary style="min-height:36px;cursor:pointer;font-size:14px;font-weight:600">入れた残高（${snaps.length}件）</summary>${snaps.map(x=>`<button class="li" style="width:100%;text-align:left;min-height:44px" data-a="balForm" data-id="${esc(x.id)}"><span class="t">${jd(x.date)}</span><b class="num">${yen(x.amt)}</b></button>`).join('')}</details>`:''}</div>`}}
     h+=archHTML('money');
-    h+=`<div class="card"><div class="hd"><h2>記録</h2><button class="btn sm pri" data-a="txForm">＋ 記録</button></div><details class="fold"${txOpen?' open':''} data-fold="tx"><summary><span class="mute" style="font-size:14px">${y}年${m}月の記録 ${txs.length}件</span><span class="mute" style="font-size:13px">開く ▾</span></summary>${txs.slice(0,txLim).map(x=>`<button class="li" style="width:100%;text-align:left" data-a="txForm" data-id="${esc(x.id)}"><span class="dot" style="background:${x.type==='in'?'var(--ok)':MCOL[x.mc]||'#999'}"></span><span class="t"><b>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</b><i>${Number(x.date.slice(5,7))}/${Number(x.date.slice(8))} · ${x.type==='in'?'収入：'+esc(incName(x.mc)):MCN[x.mc]||'その他'}${x.type==='out'&&isFixed(x)?' · 固定費':''}</i></span><span class="num" style="font-weight:700;${x.type==='in'?'color:var(--ok)':''}">${x.type==='in'?'+':''}${yen(x.amt)}</span></button>`).join('')||'<p class="empty">まだ記録がありません</p>'}${txs.length>txLim?`<button class="btn sm ghost" style="width:100%;margin-top:8px" data-a="more" data-k="tx">さらに表示（残り${txs.length-txLim}件）</button>`:''}</details></div>`;
+    h+=`<div class="card"><div class="hd"><h2>記録</h2><button class="btn sm" data-a="txForm">＋ 記録</button></div><details class="fold"${txOpen?' open':''} data-fold="tx"><summary><span class="mute" style="font-size:14px">${y}年${m}月の記録 ${txs.length}件</span><span class="mute" style="font-size:13px">開く ▾</span></summary>${txs.slice(0,txLim).map(x=>`<button class="li" style="width:100%;text-align:left" data-a="txForm" data-id="${esc(x.id)}"><span class="dot" style="background:${x.type==='in'?'var(--ok)':MCOL[x.mc]||'#999'}"></span><span class="t"><b>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</b><i>${Number(x.date.slice(5,7))}/${Number(x.date.slice(8))} · ${x.type==='in'?'収入：'+esc(incName(x.mc)):MCN[x.mc]||'その他'}${x.type==='out'&&isFixed(x)?' · 固定費':''}</i></span><span class="num" style="font-weight:700;${x.type==='in'?'color:var(--ok)':''}">${x.type==='in'?'+':''}${yen(x.amt)}</span></button>`).join('')||'<p class="empty">まだ記録がありません</p>'}${txs.length>txLim?`<button class="btn sm ghost" style="width:100%;margin-top:8px" data-a="more" data-k="tx">さらに表示（残り${txs.length-txLim}件）</button>`:''}</details></div>`;
     return h;
   }
   return h;/* ここには来ない（週・月・お金のどれかになる） */
@@ -1055,7 +1083,7 @@ function drawMon(){const ink='var(--sub)',T=today();
     let g='';for(let k=0;k<=3;k++){const v=top*k/3;g+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)"/><text x="0" y="${Y(v)+4}" font-size="11" fill="${ink}">${man(v)}</text>`}
     st.forEach((s,i)=>{if(sm&&ms[i]<sm)return;const cx=x0+bw*i+bw/2,w=Math.min(28,bw*.58),xl=cx-w/2,cur=ms[i]===ymd(new Date(py,pmn-1+catOff,1)).slice(0,7);
       if(s.inc)g+=`<rect x="${xl-5}" y="${Y(s.inc)}" width="${w+10}" height="${Y(0)-Y(s.inc)}" rx="4" fill="var(--ok)" fill-opacity=".12" stroke="var(--ok)" stroke-width="1.5"/>`;
-      g+=`<rect x="${xl}" y="${Y(s.fixed)}" width="${w}" height="${Y(0)-Y(s.fixed)}" fill="${ink}" fill-opacity=".55"/><rect x="${xl}" y="${Y(s.out)}" width="${w}" height="${Y(s.fixed)-Y(s.out)}" rx="3" fill="var(--acc)" fill-opacity="${cur?1:.55}"/>`;
+      g+=`<rect x="${xl}" y="${Y(s.fixed)}" width="${w}" height="${Y(0)-Y(s.fixed)}" fill="${ink}" fill-opacity=".55"/><rect x="${xl}" y="${Y(s.out)}" width="${w}" height="${Y(s.fixed)-Y(s.out)}" rx="3" fill="${ms[i]===tm?'var(--acc)':ink}" fill-opacity="${ms[i]===tm?1:.9}"/>`;/* 変動費：今月だけピンク。選んだ月は月の名前を太字にするだけ */
       g+=`<rect x="${cx-bw/2}" y="0" width="${bw}" height="${H}" fill="transparent" data-a="catpick" data-m="${ms[i]}" style="cursor:pointer"/>`;
       const nt=s.inc-s.out;
       if(mRange<=6||cur)g+=`<text x="${cx}" y="${Y(Math.max(s.inc,s.out))-6}" text-anchor="middle" font-size="10.5" font-weight="${cur?800:700}" fill="${ms[i]===tm?'var(--sub)':nt>=0?'var(--ok)':'var(--warn)'}">${nt>=0?'+':'−'}${man(Math.abs(nt))}</text>`;
@@ -1121,9 +1149,9 @@ function vBody(){
   /* 体重の記録が0件：一文（あれば）と「体重を記録」だけ */
   if(!ws.length)h+=`<div class="card">${bhead}<button class="btn pri" style="width:100%" data-a="weightForm">体重を記録</button></div>`;
   else h+=`<div class="card">${bhead}<div class="grid3"><div><small>${last?(last.date===T?'今日':jd(last.date).replace(/（.）/,'')):'最新'}</small><b class="num" style="font-size:24px">${last?last.kg.toFixed(1):'—'}</b><small>kg</small></div><div><small>7日平均</small><b class="num" style="font-size:24px">${a7?a7.toFixed(1):'—'}</b><small>${a7&&prev?'先週比 '+(a7-prev>=0?'+':'−')+Math.abs(a7-prev).toFixed(1)+' kg':'直近7日の記録の平均'}</small></div>${goalTile(goal,a7||(last&&last.kg))}</div>${(()=>{const g=S();return goal==null?`<div class="goalrow"><span>目標体重を決めると、グラフに目標の線が出て、あと何kgか分かります。</span><button class="btn sm ghost" style="background:var(--pn)" data-a="goalForm">目標を決める</button></div>`:`<div class="goalrow"><span>目標 <b class="num">${goal.toFixed(1)} kg</b>${(()=>{if(!g.goalBy)return'';const cur=a7||(last&&last.kg),wk=(dn(g.goalBy)-dn(T))/7,df=cur!=null?cur-goal:0;return `<br><span class="mute" style="font-size:13px">${Number(g.goalBy.slice(5,7))}/${Number(g.goalBy.slice(8))}まで${wk>=1&&Math.abs(df)>=0.05?' · 週 '+(df>0?'−':'+')+(Math.abs(df)/wk).toFixed(1)+' kgのペース':''}</span>`})()}</span><button class="btn sm ghost" style="background:var(--pn)" data-a="goalForm">変える</button></div>`})()}
+  <button class="btn pri" style="width:100%;margin-top:12px" data-a="weightForm">体重を記録</button>
   <div class="seg2" style="margin:14px 0 6px">${[[30,'1か月'],[90,'3か月'],[365,'1年'],[0,'全期間']].map(([v,l])=>`<button type="button" class="${wRange===v?'on':''}" aria-pressed="${wRange===v}" data-a="wr" data-v="${v}">${l}</button>`).join('')}</div>
-  <div class="row" id="wnav" style="gap:8px;margin:8px 0 4px"><button type="button" class="ib" id="wprev" data-a="wpan" data-n="-1" aria-label="前の期間">‹</button><div id="wrange" style="flex:1;text-align:center;font-size:14px;font-weight:700"></div><button type="button" class="ib" id="wnext" data-a="wpan" data-n="1" aria-label="次の期間">›</button></div><svg id="wchart" style="width:100%;height:200px;display:block;touch-action:pan-y" role="img" aria-label="体重の推移。線と点が測った日の値、破線が目標"></svg><p class="mute" style="margin:4px 0 0;font-size:12px"><span style="display:block;text-align:center;margin-bottom:4px"><button type="button" class="link" id="wback" data-a="wpan" data-n="0" style="display:none">今日に戻る ›</button></span></p>
-  <button class="btn pri" style="width:100%;margin-top:10px" data-a="weightForm">体重を記録</button></div>`;
+  <div class="row" id="wnav" style="gap:8px;margin:8px 0 4px"><button type="button" class="ib" id="wprev" data-a="wpan" data-n="-1" aria-label="前の期間">‹</button><div id="wrange" style="flex:1;text-align:center;font-size:14px;font-weight:700"></div><button type="button" class="ib" id="wnext" data-a="wpan" data-n="1" aria-label="次の期間">›</button></div><svg id="wchart" style="width:100%;height:200px;display:block;touch-action:pan-y" role="img" aria-label="体重の推移。線と点が測った日の値、破線が目標"></svg><p class="mute" style="margin:4px 0 0;font-size:12px"><span style="display:block;text-align:center;margin-bottom:4px"><button type="button" class="link" id="wback" data-a="wpan" data-n="0" style="display:none">今日に戻る ›</button></span></p></div>`;
   const wo=all('wo').sort((a,b)=>a.date<b.date?1:-1),mo=T.slice(0,7);
   const best={};wo.forEach(w=>w.ex.forEach(e=>e.sets.forEach(s=>{if(s.kg>(best[e.n]||0))best[e.n]=s.kg})));
   const gp=planList(T).find(p=>p.cat==='move'&&p.b>nowAbs()&&!p.routine);
@@ -1196,7 +1224,9 @@ function open(html,submit){toastOff();pane.style.transition='';pane.style.transf
   pane.addEventListener('touchend',end);pane.addEventListener('touchcancel',end);
   pane.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!e.target.closest('.grab'))return;start(e.clientX,e.clientY,true);const mv=ev=>move(ev.clientX,ev.clientY,ev),up=()=>{end();removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 })();
-function close(){sh.classList.remove('open');pane.innerHTML='';onSubmit=null}
+function close(){const ae=document.activeElement;if(ae&&ae.blur&&pane.contains(ae))ae.blur();/* 入力中の欄から先に離れる（設定は離れた時に保存されるので、書きかけのまま閉じても残る） */
+  const er=pane.querySelector('form[data-f=set] #err');if(er&&er.textContent.trim())toast('保存できませんでした');/* 設定でエラーの項目は保存していない */
+  sh.classList.remove('open');pane.innerHTML='';onSubmit=null}
 const catChips=(name,cur)=>`<div class="chips g" role="radiogroup">${CATS.map(([k,n])=>`<button type="button" class="chip ${k===cur?'on':''}" data-chip="${name}" data-v="${k}" role="radio" aria-checked="${k===cur}">${cdot(k)}${n}</button>`).join('')}</div><input type="hidden" name="${name}" value="${cur}">`;
 const fd=f=>Object.fromEntries(new FormData(f));
 /* 金額の入力：全角は半角に直す。「,」「¥」「円」と空白は読みとばす */
@@ -1305,9 +1335,9 @@ function planForm(p,d){
 }
 /* 活動：今から始める（タイマー）と、あとから記録を1つにまとめた入力 */
 function actForm(e,msg,opt={}){
-  const ed=!!(e&&e.id&&items.get(e.id)),n=nowAbs();
+  const ed=!!(e&&e.id&&items.get(e.id)),n=nowAbs(),auto=!e&&!opt.cat&&!opt.lock;/* auto：新しく記録するとき。カテゴリの初期値を前回に合わせる */
   let mode=ed||e||opt.mode==='past'?'past':(items.get('timer')?'past':'now');
-  e=e||{a:n-60,b:n,cat:opt.cat||'other',title:''};
+  e=e||{a:n-60,b:n,cat:opt.cat||(auto?(opt.keep?opt.keep.v:lastCat('')):'other'),title:''};/* keep：「今から／あとから」を切りかえる前のカテゴリ */
   const seg=ed||opt.lock?'':`<div class="seg"><button type="button" class="${mode==='now'?'on':''}" data-a="actMode" data-v="now">今から始める</button><button type="button" class="${mode==='past'?'on':''}" data-a="actMode" data-v="past">あとから記録</button></div>`;
   open(`<h2>${ed?'記録を編集':'活動を記録'}</h2>${seg}${msg?`<p class="err" style="margin-top:0">${esc(msg)}</p>`:''}<form data-f="act">${ed?'':recentChips('act')}<label class="f">していること</label><input class="in" name="title" value="${esc(e.title||'')}" placeholder="例：読書、散歩、ゲーム">${mode==='past'&&!ed&&!opt.lock?quickSpan():''}${mode==='past'?timeFields(absDate(e.a),e.a%1440,e.b%1440):''}<label class="f">カテゴリ</label>${catChips('cat',e.cat==='free'?'other':e.cat)}<div class="err" id="err"></div><div class="acts"><button class="btn pri">${mode==='now'?'開始':'保存'}</button><button type="button" class="btn ghost" data-a="${ed?'delAsk':'close'}" ${ed?`data-id="${esc(e.id)}"`:''}>${ed?'削除':'閉じる'}</button></div></form>`,
   (v,force)=>{
@@ -1324,7 +1354,13 @@ function actForm(e,msg,opt={}){
     close();toast(ed?'記録を直しました':'記録しました',t.undo);
   });
   pane._opt={...opt,e:ed?e:(opt.e||null)};
+  if(auto){const f=pane.querySelector('form[data-f=act]');if(f){f._catMan=!!(opt.keep&&opt.keep.man);/* 自分でカテゴリを押したら、その後は自動で変えない */
+    f.elements.title.addEventListener('input',()=>{if(!f._catMan)setChip(f,'cat',lastCat(f.elements.title.value.trim()))})}}
 }
+/* 活動のカテゴリの初期値：同じ名前の、自分で記録した活動のいちばん新しいもの → なければ自分で記録したいちばん新しい活動 → なければ「その他」。
+   予定からできた記録（planId あり）と「記録しない時間」は数えない。使わないカテゴリなら「その他」 */
+function lastCat(t){let la=null,lt=null;for(const x of all('entry')){if(x.planId||x.cat==='free'||typeof x.a!=='number')continue;if(!la||x.a>la.a)la=x;if(t&&x.title===t&&(!lt||x.a>lt.a))lt=x}
+  const c=(lt||la||{}).cat;return c&&CATS.some(([k])=>k===c)?c:'other'}
 const entryForm=(e,msg,opt)=>actForm(e,msg,{...(opt||{}),mode:'past'});
 /* あとから記録：よく使う時間の範囲をワンタップで入れる */
 function quickSpan(){const n=nowAbs(),lo=dn(today())*1440,prev=all('entry').filter(x=>x.b<=n&&x.b>n-720).sort((a,b)=>b.b-a.b)[0];
@@ -1339,9 +1375,9 @@ function taskForm(t){
 function topMc(){const since=addD(today(),-60),c={};for(const x of all('tx'))if(x.type==='out'&&!x.recId&&x.date>=since&&MCN[x.mc])c[x.mc]=(c[x.mc]||0)+1;
   const out=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,4);for(const k of['food','daily','social','trans'])if(out.length<4&&!out.includes(k))out.push(k);return out}
 /* お金の記録：金額 → 使いみち → 保存 を上に。固定費・払い方・メモ・日付は「詳しく」にたたむ */
-function txForm(x){
+function txForm(x,d0){/* d0：新しく記録するときの日付（今日を閉じるで前の日の分を入れるとき） */
   const ed=!!x,top=topMc(),mc0=top.find(k=>!FIXDEF.includes(k))||'food';/* 初めに選ぶのは固定費でない使いみち（家賃などが勝手に付かないように） */
-  x=x||{type:'out',amt:'',mc:mc0,memo:'',date:today()};
+  x=x||{type:'out',amt:'',mc:mc0,memo:'',date:isD(d0)&&d0<=today()?d0:today()};
   const il=incList(),fixed=isFixed(x),omc=x.type==='out'?x.mc:mc0,imc=x.type==='in'&&(il.some(([k])=>k===x.mc)||String(x.mc||'').startsWith('inc_'))?x.mc:'salary';
   const vis=top.concat(top.includes(omc)?[]:[omc]),order=vis.concat(MC.map(([k])=>k).filter(k=>!vis.includes(k)));
   const moreOpen=ed&&(!!x.memo||!!x.card||x.date!==today()||(x.type==='out'&&fixed!==FIXDEF.includes(x.mc)));/* 直すときは入っている値を隠さない */
@@ -1378,19 +1414,35 @@ function settings(){
   const s=S(),g=Object.fromEntries((s.goals||[]).map(x=>[x.cat,x])),T=today();
   open(`<h2>設定</h2><div class="seg" style="margin:4px 0 14px" role="tablist">${[['basic','基本'],['goal','目標']].map(([k,n])=>`<button type="button" role="tab" class="${setTab===k?'on':''}" aria-selected="${setTab===k}" data-a="setTab" data-v="${k}">${n}</button>`).join('')}</div><form data-f="set"><div data-st="basic" style="display:${setTab==='basic'?'block':'none'}">${(()=>{const{sl,wk}=rhythmNow();return `<button type="button" class="li" style="width:100%;text-align:left;background:var(--p2);border-radius:14px;padding:12px 14px;border:0;margin-bottom:6px" data-a="rhythm"><span class="t"><b>生活リズム</b><i class="num">${sl?'起床 '+hm(sl.e)+' · 就寝 '+hm(sl.s):'まだ設定していません'}${wk?' · 仕事 '+hm(wk.s)+'–'+hm(wk.e):''}</i></span><span class="mute">変える ›</span></button>`})()}<h2 style="margin-top:16px">表示</h2>${PH?PH.setRows():''}<label class="f">言葉でのまとめ</label><select class="in" name="sumOff"><option value="" ${s.sumOff?'':'selected'}>表示する</option><option value="1" ${s.sumOff?'selected':''}>表示しない</option></select><label class="f">画面の明るさ</label><div class="chips" role="radiogroup">${[['auto','端末に合わせる'],['light','ライト'],['dark','ダーク']].map(([k,n])=>`<button type="button" class="chip ${k===(s.mode||'auto')?'on':''}" data-chip="mode" data-v="${k}">${n}</button>`).join('')}</div><input type="hidden" name="mode" value="${s.mode||'auto'}"><label class="f">アクセントカラー</label><div class="chips">${ACC.map(([k,n,c])=>`<button type="button" class="chip ${k===(s.accent||'pink')?'on':''}" data-chip="accent" data-v="${k}"><span class="dot" style="background:${c}"></span>${n}</button>`).join('')}</div><input type="hidden" name="accent" value="${s.accent||'pink'}"><h2 style="margin-top:22px">通知</h2>${notifRow()}<h2 style="margin-top:22px">お金</h2><label class="f">カードの引き落とし日（翌月）</label><select class="in" name="cardDay">${Array.from({length:31},(_,i)=>i+1).map(d=>`<option value="${d}" ${(s.cardDay||27)===d?'selected':''}>毎月${d}日${d>=29?'（ない月は月末）':''}</option>`).join('')}</select></div><div data-st="goal" style="display:${setTab==='goal'?'block':'none'}"><label class="f">変動費の月予算（円）</label><input class="in" name="budget" inputmode="numeric" value="${s.budget}"><details class="more" style="margin-top:12px"${Object.keys(s.catBud||{}).length?' open':''}><summary><span>使いみちごとの予算（任意）</span><small>${Object.keys(s.catBud||{}).length?Object.entries(s.catBud).map(([k,v])=>MCN[k]+' '+yen(v)).join('・'):'例：食費は月3万円まで'}</small></summary>${MC.filter(([k])=>!['home','comm','sub','ins'].includes(k)).map(([k,n])=>`<div class="row" style="min-height:52px;gap:10px;border-top:1px solid var(--ln)"><span class="dot" style="background:${MCOL[k]||'#999'}"></span><span style="flex:1">${n}</span><div class="yen" style="width:150px"><input class="in num" name="cb_${k}" inputmode="numeric" value="${(s.catBud||{})[k]||''}" placeholder="なし" style="min-height:42px;height:42px"></div></div>`).join('')}</details><div class="two"><div><label class="f">目標体重（kg）</label><input class="in" name="goalKg" inputmode="decimal" value="${s.goalKg!=null?s.goalKg.toFixed(1):''}" placeholder="なし"></div><div><label class="f">いつまでに（任意）</label><input class="in" type="date" name="goalBy" value="${s.goalBy||''}"></div></div>
   <h2 style="margin-top:22px">時間の目標（1週間）</h2><p class="mute" style="margin:-6px 0 6px">「以上」は増やしたい時間、「以内」は減らしたい時間です。</p>${CATS.map(([k,n])=>`<div class="row" style="min-height:48px;border-top:1px solid var(--ln)">${cdot(k)}<span style="flex:1">${n}</span><select class="in" name="gt_${k}" style="width:96px;min-height:40px" aria-label="${n}の目標の種類"><option value="">なし</option><option value="min" ${g[k]&&g[k].type==='min'?'selected':''}>以上</option><option value="max" ${g[k]&&g[k].type==='max'?'selected':''}>以内</option></select><input class="in num" name="gh_${k}" inputmode="decimal" value="${g[k]?g[k].h:''}" style="width:64px;min-height:40px;text-align:right" aria-label="${n}の目標時間"><span class="mute">時間</span></div>`).join('')}
-  </div><div class="err" id="err"></div><div class="acts"><button class="btn pri">設定を保存</button></div></form><div data-st="basic" style="display:${setTab==='basic'?'block':'none'}">
+  </div><div class="err" id="err"></div></form><div data-st="basic" style="display:${setTab==='basic'?'block':'none'}">
   <h2 style="margin-top:22px">ホーム</h2><button type="button" class="btn sm ghost" style="width:100%" data-a="homeForm">ホームのカードの順番・表示を変える ›</button>
   <h2 style="margin-top:22px">カテゴリ</h2><p class="hint" style="margin:-6px 0 6px">使わないものは隠せます。</p>${catList().map(x=>`<div class="row" style="min-height:48px;border-top:1px solid var(--ln);${x.hidden?'opacity:.5':''}"><span class="dot" style="background:${x.c};width:12px;height:12px"></span><span style="flex:1"><b>${esc(x.n)}</b>${x.hidden?' <small class="mute">（使わない）</small>':''}</span><button type="button" class="btn sm ghost" data-a="catEdit" data-k="${esc(x.k)}">編集</button></div>`).join('')}<button type="button" class="btn sm ghost" style="width:100%;margin-top:8px" data-a="catEdit" data-k="">＋ カテゴリを追加</button>
   <h2 style="margin-top:22px">くり返しの予定</h2><p class="mute" style="margin:-6px 0 6px">起床・睡眠、毎週のレッスンなど。</p>${all('routine').filter(r=>!r.until||r.until>=T).map(r=>`<button class="li" style="width:100%;text-align:left" data-a="routineForm" data-id="${esc(r.id)}">${cdot(r.cat)}<span class="t"><b>${esc(r.title)}</b><i class="num">${hm(r.s)}–${hm(r.e)} · ${r.days.length===7?'毎日':r.days.map(d=>WD[d]).join('')}</i></span><span class="mute">編集 ›</span></button>`).join('')||'<p class="empty">まだありません</p>'}<button class="btn" style="width:100%;margin-top:8px" data-a="routineForm">＋ くり返しの予定を追加</button>
   ${(()=>{/* 自分で足した収入の種類（あるときだけ）。名前を直す・消す */const cs=incList().filter(([k])=>k.startsWith('inc_'));return cs.length?`<h2 style="margin-top:22px">収入の種類</h2>${cs.map(([k,n])=>`<div class="row" style="min-height:48px;border-top:1px solid var(--ln)"><span style="flex:1"><b>${esc(n)}</b></span><button type="button" class="btn sm ghost" data-a="incEdit" data-k="${esc(k)}">編集</button></div>`).join('')}`:''})()}
   <h2 style="margin-top:22px">毎月の定期のお金</h2><p class="mute" style="margin:-6px 0 6px">給与・家賃・サブスクなど。</p>${all('rec').map(r=>`<div class="li"><span class="t"><b>${esc(r.title)}</b><i class="num">毎月${r.day}日 · ${r.type==='in'?'収入：'+esc(incName(r.mc)):MCN[r.mc]} · ${yen(r.amt)}</i></span><button class="btn sm ghost" data-a="recEdit" data-id="${esc(r.id)}">編集</button><button class="btn sm ghost" data-a="recDel" data-id="${esc(r.id)}">削除</button></div>`).join('')||'<p class="empty">まだありません</p>'}<button class="btn" style="width:100%;margin-top:8px" data-a="recForm">＋ 定期のお金を追加</button>
   <h2 style="margin-top:22px">データ</h2><p class="mute" style="margin:-6px 0 8px">${store&&store.db?'記録はあなただけが見られる場所に保存されます。':'記録はこの端末のブラウザに保存されます。'}${sample?' 今はサンプル表示中のため保存されません。':''}</p><div class="acts" style="margin-top:0"><button class="btn" data-a="exportData">バックアップを保存</button><button class="btn" data-a="importForm">バックアップから戻す</button></div>${PH?PH.backupNote():''}<button class="btn ghost" style="width:100%;margin-top:10px;color:var(--warn)" data-a="wipeAsk">すべての記録を削除</button><div class="acts"><button class="btn ghost" data-a="close">閉じる</button></div></div>`,
-  v=>{
-    const goals=[];for(const[k]of CATS){const t=v['gt_'+k],h=Number(String(v['gh_'+k]||'').replace(',','.'));if(t&&h>0&&h<=168)goals.push({cat:k,type:t,h});else if(t)return CAT[k].n+'の目標時間を入れてください（1週間で168時間まで）'}
-    const gk=String(v.goalKg||'').trim(),gkn=gk?Math.round(Number(gk.replace(',','.'))*10)/10:null;if(gk&&!(gkn>20&&gkn<300))return'目標体重を確認してください';if(v.goalBy&&v.goalBy<=today())return'目標の期限は明日以降の日付にしてください';
-    const catBud={};for(const[k]of MC){const a=yenNum(v['cb_'+k]);if(a>0)catBud[k]=a}
-    put({...(items.get('settings')||{}),id:'settings',kind:'settings',budget:yenNum(v.budget),catBud,cardDay:Number(v.cardDay)||27,sumOff:v.sumOff==='1',goalKg:gkn,goalBy:gkn!=null&&v.goalBy?v.goalBy:null,accent:v.accent,mode:['light','dark'].includes(v.mode)?v.mode:null,goals});applyAcc();toast('設定を保存しました');
-  });
+  ()=>{const a=document.activeElement;if(a&&a.blur)a.blur()});/* 設定は触った時点で保存（setField）。Enter は欄から離れるだけで閉じない */
+}
+/* 設定を1項目ずつ保存する。今の settings に変えた項目だけ重ねる（startAt・lastBackup・home・cats などは消さない）。前と同じなら書かない */
+function setSave(ch){const pv=items.get('settings'),o={...(pv||{}),id:'settings',kind:'settings',...ch};if(pv&&JSON.stringify(pv)===JSON.stringify(o))return;put(o)}
+/* 設定のフォームの項目 nm を触ったとき。おかしな値はエラーを出して保存しない（直して離れたら保存してエラーを消す） */
+function setField(f,nm){if(!f||!nm)return;const el=f.elements,E=f._errs||(f._errs={}),er=f.querySelector('#err'),bad=(k,m)=>{if(m)E[k]=m;else delete E[k];if(er)er.textContent=Object.values(E)[0]||''};
+  if(nm==='sumOff')setSave({sumOff:el.sumOff.value==='1'});
+  else if(nm==='mode'){const m=el.mode.value;setSave({mode:['light','dark'].includes(m)?m:null})}
+  else if(nm==='accent'){setSave({accent:el.accent.value});applyAcc()}
+  else if(nm==='cardDay')setSave({cardDay:Number(el.cardDay.value)||27});
+  else if(nm==='budget'||nm.startsWith('cb_')){/* 予算：空欄は0（予算なし）。全角・カンマは読む。数に読めない・マイナス・1e5 などはエラーで保存しない */
+    const i=el[nm],raw=String(i.value||'').trim(),e=raw?yenErr(raw)||(yenNum(raw)>1e9?'金額を確認してください':''):'';if(e)return bad(nm,e);bad(nm);
+    const a=raw?yenNum(raw):0;i.value=nm==='budget'?String(a):a>0?String(a):'';/* 欄の表示を保存した値にそろえる */
+    if(nm==='budget')setSave({budget:a});else{const k=nm.slice(3),cb={...(S().catBud||{})};if(a>0)cb[k]=a;else delete cb[k];setSave({catBud:cb})}}
+  else if(nm==='goalKg'||nm==='goalBy'){const gk=String(el.goalKg.value||'').trim(),gkn=gk?Math.round(Number(gk.replace(',','.'))*10)/10:null,by=el.goalBy.value;
+    if(gk&&!(gkn>20&&gkn<300))return bad('goal','目標体重を確認してください');if(by&&by<=today())return bad('goal','目標の期限は明日以降の日付にしてください');
+    bad('goal');setSave({goalKg:gkn,goalBy:gkn!=null&&by?by:null})}
+  else if(nm.startsWith('gt_')||nm.startsWith('gh_')){const k=nm.slice(3),t=el['gt_'+k].value,hs=String(el['gh_'+k].value||'').trim(),h=Number(hs.replace(',','.')),gs=(S().goals||[]).slice(),i=gs.findIndex(x=>x.cat===k);
+    if(!t){bad('g_'+k);if(i>=0){gs.splice(i,1);setSave({goals:gs})}return}
+    if(!hs)return bad('g_'+k);/* 種類だけ選んだ：まだ保存しない・エラーも出さない */
+    if(!(h>0&&h<=168))return bad('g_'+k,CAT[k].n+'の目標時間を入れてください（1週間で168時間まで）');
+    bad('g_'+k);const g={cat:k,type:t,h};if(i>=0)gs[i]=g;else gs.push(g);setSave({goals:gs})}
 }
 function routineForm(r,back){
   const ed=!!r;r=r||{title:'',s:toMin('23:30'),e:toMin('07:00'),days:[0,1,2,3,4,5,6],cat:'sleep'};
@@ -1450,16 +1502,14 @@ const act={
   close:()=>close(),recMenu:()=>recMenu(),settings:()=>settings(),recForm:()=>recForm(null),
   routineForm:d=>routineForm(d.id?items.get(d.id):null),
   weightForm:d=>weightForm(d.id?items.get(d.id):null),
-  planForm:d=>planForm(null,d.d||(tab==='plan'?sel:today())),taskForm:d=>taskForm(d.id?items.get(d.id):null),txForm:d=>txForm(d.id?items.get(d.id):null),
+  planForm:d=>planForm(null,d.d||(tab==='plan'?sel:today())),taskForm:d=>taskForm(d.id?items.get(d.id):null),txForm:d=>txForm(d.id?items.get(d.id):null,d.d),
   actForm:()=>actForm(null,null,{mode:'now'}),
-  actMode:d=>{const o=pane._opt||{};actForm(null,null,{...o,e:null,mode:d.v})},
+  actMode:d=>{const o=pane._opt||{},f=pane.querySelector('form[data-f=act]');actForm(null,null,{...o,e:null,mode:d.v,keep:f&&f.elements.cat?{v:f.elements.cat.value,man:!!f._catMan}:null})},/* 選んでいたカテゴリは切りかえても同じ */
   editPlan:d=>{const p=items.get(d.id);if(p)planForm(p)},
   editEntry:d=>{const e=items.get(d.id);if(e)entryForm(e)},
   routines:d=>{const rid=d&&d.id&&String(d.id).startsWith('r:')?d.id.split(':')[1]:null,r=rid&&items.get(rid);if(r)routineForm(r,true);else settings()},
   sub:d=>{sub[d.k]=d.v;render();window.scrollTo(0,0)},
   confirm:d=>confirmPlan(d.id),
-  pendSheet:()=>{const pd=pendDays(today());if(!pd.length)return;open(`<h2>未確認の予定</h2>${pd.map(x=>`<div class="row" style="gap:8px;min-height:52px;border-top:1px solid var(--ln)"><span style="flex:1"><b>${jd(x.d)}</b> <span class="mute num">${x.n}件</span></span><button class="btn sm ghost" data-a="goDay" data-d="${x.d}">見る</button><button class="btn sm pri" data-a="confirmAll" data-d="${x.d}">予定どおり</button></div>`).join('')}<div class="acts"><button class="btn pri" data-a="confirmDays">すべて予定どおりにする</button></div>`)},
-  confirmDays:()=>{const pd=pendDays(today());let n=0,k=0;const t=track(()=>batch(()=>{for(const x of pd)for(const p of x.ps){if(confirmPlan(p.id,true,true))n++;else k++}}));close();if(n||k)toast((n?n+'件を予定どおりにしました':'')+(k?(n?'。':'')+k+'件はほかの記録と重なるため残しました':''),n?t.undo:null);render()},
   confirmAll:d=>{const ps=pending(d.d);let n=0;const t=track(()=>batch(()=>{for(const p of ps){if(confirmPlan(p.id,true))n++;else break}}));if(n)toast(n+'件を予定どおりにしました',t.undo)},
   fix:d=>{const p=findPlan(d.id);if(!p)return;const e=entryFor(p.id);entryForm(e||{kind:'entry',a:p.a,b:Math.min(p.b,nowAbs()),cat:p.cat,title:p.title,planId:p.id},null,{lock:true})},
   skip:d=>{put({id:'skip:'+d.id,kind:'skip',planId:d.id});toast('「しなかった」にしました',()=>del('skip:'+d.id))},
@@ -1479,8 +1529,8 @@ const act={
   qdue:d=>{if(d.k==='quickTask')qDue=d.v;else qDue2=d.v;render();const i=document.querySelector(`form[data-f="${d.k}"] [name=t]`);if(i)i.focus()},
   goTodo:()=>{tab='plan';sub.plan='todo';location.hash='plan';render();window.scrollTo(0,0)},
   rhythm:()=>setupForm(true),
-  dcOpen:()=>dayClose(0),
-  dcGo:d=>dayClose(Math.max(0,Math.min(4,dcStep+Number(d.n)))),
+  dcOpen:d=>{const T=today(),cd=d&&d.d;dcDay=(cd===T||cd===addD(T,-1)?cd:null)||dcDayFor(T,new Date().getHours())||T;/* カードに出ていた日（data-d）が今日か昨日ならその日。4:00 をまたいで押しても同じ日を閉じる。それ以外・data-d がないボタンは押した時刻で決める */dcS=dcStepsFor(dcDay);dayClose(0)},/* 閉じる日と出す手順はここで決める */
+  dcGo:d=>dayClose(dcNext(dcStep,Number(d.n))),
   dcEnd:()=>{close();render();toast('今日を閉じました。また明日')},
   goEv:d=>{tab='review';sub.review='eval';evP=d.u==='month'?'month':'week';if(evP==='week')sel=d.d;else revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
   evP:d=>{evP=d.v==='month'?'month':'week';render()},
@@ -1488,10 +1538,11 @@ const act={
   evEdit:d=>{if(!d.d||d.d>today())return;evForm(d.d)},
   evAxClr:d=>{setDay(d.d,{x:null,y:null});evRepaint(d.d)},/* 1日の評価：どんな日？を取り消す（2本とも） */
   evClr:d=>{setDay(d.d,{sc:null});evRepaint(d.d)},/* 1日の評価：点を取り消す */
-  dcPlan:d=>{const T=today();if(d.v==='all'){const ps=pending(T);track(()=>batch(()=>{for(const p of ps)confirmPlan(p.id,true,true)}))}else if(d.v==='ok'){if(!confirmPlan(d.id,true,true)){toast('ほかの記録と重なっています。あとで「直す」から直してください');}}else put({id:'skip:'+d.id,kind:'skip',planId:d.id});render();dayClose(0)},
+  dcPlan:d=>{const T=dcDay||today();if(d.v==='all'){const ps=pending(T);track(()=>batch(()=>{for(const p of ps)confirmPlan(p.id,true,true)}))}else if(d.v==='ok'){if(!confirmPlan(d.id,true,true)){toast('ほかの記録と重なっています。あとで「直す」から直してください');}}else put({id:'skip:'+d.id,kind:'skip',planId:d.id});render();dayClose(0)},
   dcTx:d=>{act.quickTx(d);render();dayClose(1)},
   goWk:d=>{tab='review';sub.review='week';sel=d.d;location.hash='review';render();window.scrollTo(0,0)},
   goMo:d=>{tab='review';sub.review='month';revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
+  bkShut:()=>{try{localStorage.setItem(lk('ll-bk7'),'1')}catch(e){}render()},/* 7日目のバックアップの帯を閉じる */
   digDone:d=>{const prev=items.get('settings');put({...(prev||{}),id:'settings',kind:'settings',digSeen:d.d});toast('「ふりかえり」の「これまでのまとめ」にあります')},
   incAdd:(d,t)=>{const f=pane.querySelector('form[data-f=tx]');if(!f)return;setChip(f,'mci','');t.classList.add('on');const w=f.querySelector('[data-incnew]');w.hidden=false;f.elements.incNew.focus()},/* 収入の種類を名前を書いて足す */
   mcAll:(d,t)=>{const f=pane.querySelector('form[data-f=tx]');if(!f)return;f.querySelectorAll('[data-chip=mc][hidden]').forEach(b=>b.hidden=false);const g=f.querySelector('[data-mcs]');if(g)g.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';if(t)t.remove()},/* 使いみちを全部出す */
@@ -1558,10 +1609,10 @@ const act={
   routineEnd:d=>{const r=items.get(d.id);if(!r)return;const T=today();if(!r.from||r.from<T)put({...r,until:addD(T,-1)});else del(r.id);settings();toast('くり返しをやめました（過去の日はそのまま）')},
   recDel:d=>{const r=items.get(d.id);del(d.id);settings();if(r)toast('「'+r.title+'」を削除しました（記録済みのお金は残ります）',()=>{put(r);settings()})},
   recEdit:d=>{const r=items.get(d.id);if(r)recForm(r)},
-  quickTx:d=>{const x=qtx[Number(d.i)];if(!x)return;const id=uid();put({id,kind:'tx',type:'out',amt:x.amt,mc:x.mc,fixed:!!x.fixed,memo:x.memo||'',date:today()});toast('「'+(x.memo||MCN[x.mc])+' '+yen(x.amt)+'」を記録しました',()=>del(id))},
+  quickTx:d=>{const x=qtx[Number(d.i)];if(!x)return;const id=uid();put({id,kind:'tx',type:'out',amt:x.amt,mc:x.mc,fixed:!!x.fixed,memo:x.memo||'',date:isD(d.d)&&d.d<=today()?d.d:today()});toast('「'+(x.memo||MCN[x.mc])+' '+yen(x.amt)+'」を記録しました',()=>del(id))},
   recDo:d=>{const r=items.get(d.id);if(!r)return;const[y,m]=d.m.split('-').map(Number),day=Math.min(r.day,new Date(y,m,0).getDate());const id=uid();put({id,kind:'tx',type:r.type,amt:r.amt,mc:r.mc,fixed:!!r.fixed,memo:r.title,date:d.m+'-'+pad(day),recId:r.id});toast('「'+r.title+'」を記録しました',()=>del(id))},
   recSkip:d=>{const id='rskip:'+d.id+':'+d.m;put({id,kind:'rskip',recId:d.id,m:d.m});toast('今月はなしにしました',()=>del(id))},
-  startReal:()=>{open(`<h2>自分の記録を始める</h2><p>サンプルを消して、空の状態から始めます。睡眠・朝食・仕事・夕食のくり返しの予定を最初に入れておきます（設定で変更できます）。</p><div class="acts"><button class="btn pri" data-a="startRealYes">始める</button><button class="btn ghost" data-a="close">もう少し試す</button></div>`)},
+  startReal:()=>{open(`<h2>自分の記録を始める</h2><p>サンプルを消して始めます。</p><div class="acts"><button class="btn pri" data-a="startRealYes">始める</button><button class="btn ghost" data-a="close">もう少し試す</button></div>`)},
   startRealYes:()=>{sample=false;items=new Map();close();const T=today();
     [['sleep','睡眠','23:30','07:00',[0,1,2,3,4,5,6]],['life','朝食・身支度','07:00','07:45',[0,1,2,3,4,5,6]],['work','仕事','09:00','18:00',[1,2,3,4,5]],['life','夕食','19:30','20:30',[0,1,2,3,4,5,6]]].forEach(([cat,title,s,e,days])=>put({id:uid(),kind:'routine',cat,title,s:toMin(s),e:toMin(e),days,from:T}));
     put({id:'settings',kind:'settings',budget:0/* 予算は本人が決めるまでなし */,startAt:nowAbs()});/* 始めた時刻（ここでだけ書く） */tab='today';render();setupForm()},
@@ -1577,7 +1628,9 @@ const act={
     const nm={day:'1日の評価',bal:'残高',plan:'予定',routine:'くり返し',task:'ToDo',entry:'実績',tx:'お金',w:'体重',wo:'トレーニング',skip:'確認',rskip:'定期',rec:'定期のお金',settings:'設定'};
     const badN=Object.values(r.bad).reduce((s,x)=>s+x,0);
     open(`<h2>この内容を読み込みますか？</h2><p>${Object.entries(by).map(([k,n])=>(nm[k]||k)+' '+n+'件').join('、')}</p>${badN?`<p class="err">形式が正しくない ${badN}件は読み込みません。</p>`:''}${r.dup?`<p class="mute">ファイル内で重複していた ${r.dup}件は、後のものを使います。</p>`:''}<p class="mute">今の記録で同じものは置き換わります。それ以外は消えません。</p><div class="acts"><button class="btn pri" data-a="impYes">読み込む</button><button class="btn ghost" data-a="settings">やめる</button></div>`)})},
-  impYes:()=>{if(!impData)return;const wasSample=sample;if(sample){sample=false;items=new Map()}const n=impData.length,data=impData;impData=null;const t=track(()=>batch(()=>data.forEach(o=>put(o))));close();applyAcc();toast(n+'件を読み込みました',wasSample?null:t.undo)},
+  impYes:()=>{if(!impData)return;const wasSample=sample;if(sample){sample=false;items=new Map()}const n=impData.length,data=impData;impData=null;const t=track(()=>batch(()=>{data.forEach(o=>put(o));
+    /* 控えから戻した直後に「まだバックアップがありません」と出さない：控えに設定が入っていて、前回のバックアップの時刻がなければ、読み込んだ時刻をそれとして扱う */
+    const st=items.get('settings');if(data.some(o=>o.id==='settings')&&st&&!st.lastBackup)put({...(st||{id:'settings',kind:'settings'}),lastBackup:Date.now()})}));close();applyAcc();toast(n+'件を読み込みました',wasSample?null:t.undo)},
   wipeAsk:()=>{open(`<h2>すべての記録を削除しますか？</h2><p class="mute">予定・記録・お金・体重・トレーニングがすべて消え、元に戻せません。先に「バックアップを保存」をおすすめします。</p><div class="acts"><button class="btn pri" style="background:var(--warn)" data-a="wipeYes">すべて削除</button><button class="btn ghost" data-a="settings">やめる</button></div>`)},
   wipeYes:()=>{batch(()=>[...items.keys()].forEach(id=>del(id)));PH&&PH.wipe();close();toast('すべて削除しました')}
 };
@@ -1585,7 +1638,7 @@ const act={
 function onClick(e){
   const t=e.target.closest('[data-a],[data-tab],[data-chip],[data-type],[data-step],[data-fill],[data-due],[data-span],[data-dur]');if(!t)return;
   const f=t.closest('form');
-  if(t.dataset.chip){const nm=t.dataset.chip;setChip(f,nm,t.dataset.v);if(nm==='rep'){syncRep(f,t.dataset.v);return}if(nm==='mode'){const m=t.dataset.v;if(m==='auto')delete document.documentElement.dataset.mode;else document.documentElement.dataset.mode=m;return}if(nm==='rem'){const at=f.querySelector('[data-remat]');if(at)at.style.display=t.dataset.v==='at'?'flex':'none';return}if(nm==='mci'){const w=f.querySelector('[data-incnew]'),ad=f.querySelector('[data-a=incAdd]');if(w){w.hidden=true;f.elements.incNew.value=''}if(ad)ad.classList.remove('on')}if(nm==='mc'&&f.elements.fixed)f.elements.fixed.checked=FIXDEF.includes(t.dataset.v);return}
+  if(t.dataset.chip){const nm=t.dataset.chip;setChip(f,nm,t.dataset.v);if(nm==='cat')f._catMan=true;/* 活動：自分で選んだ印 */if(f&&f.dataset.f==='set')setField(f,nm);/* 設定はすぐ保存 */if(nm==='rep'){syncRep(f,t.dataset.v);return}if(nm==='mode'){const m=t.dataset.v;if(m==='auto')delete document.documentElement.dataset.mode;else document.documentElement.dataset.mode=m;return}if(nm==='rem'){const at=f.querySelector('[data-remat]');if(at)at.style.display=t.dataset.v==='at'?'flex':'none';return}if(nm==='mci'){const w=f.querySelector('[data-incnew]'),ad=f.querySelector('[data-a=incAdd]');if(w){w.hidden=true;f.elements.incNew.value=''}if(ad)ad.classList.remove('on')}if(nm==='mc'&&f.elements.fixed)f.elements.fixed.checked=FIXDEF.includes(t.dataset.v);return}
   if(t.dataset.type){f.elements.type.value=t.dataset.type;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));f.querySelectorAll('[data-out]').forEach(x=>x.style.display=t.dataset.type==='out'?'block':'none');f.querySelectorAll('[data-in]').forEach(x=>x.style.display=t.dataset.type==='in'?'block':'none');return}
   if(t.dataset.step){const i=f.elements.kg;const v=Number(String(i.value).replace(',','.'))||0;i.value=(Math.round((v+Number(t.dataset.step))*10)/10).toFixed(1);return}
   if(t.dataset.span){const a=Number(t.dataset.span),n=nowAbs();f.elements.date.value=absDate(a);f.elements.s.value=hm(a);f.elements.e.value=hm(n);t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t));return}
@@ -1599,6 +1652,8 @@ function onClick(e){
   const a=act[t.dataset.a];if(a){e.preventDefault();a(t.dataset,t)}
 }
 document.addEventListener('click',onClick);
+document.addEventListener('change',e=>{const f=e.target.form;if(f&&f.dataset.f==='set')setField(f,e.target.name)});/* 設定：選んだ時・欄から離れた時に保存 */
+document.addEventListener('keydown',e=>{const f=e.target.form;if(e.key==='Enter'&&f&&f.dataset.f==='set'&&e.target.matches('input')){e.preventDefault();e.target.blur()}});/* Enter で欄から離れる（保存される） */
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hk;if(!k)return;const L=homeOrder().map(c=>c.k===k?{...c,on:e.target.checked}:c);homeSave(L)});
 document.addEventListener('focusin',e=>{if(e.target.name==='date'&&e.target.form&&e.target.form.dataset.f==='plan')e.target.form._d0=e.target.value});
 document.addEventListener('change',e=>{const f=e.target.form;if(!f||f.dataset.f!=='plan')return;

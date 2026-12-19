@@ -52,6 +52,7 @@ with sync_playwright() as p:
     pg.click('.setbtn');pg.wait_for_timeout(300);press(pg,'importForm');pg.fill('#pane [name=j]',txt);pg.click('#pane form button.pri');pg.wait_for_timeout(500)
     pg.click('#pane [data-a=impYes]');pg.wait_for_timeout(1500)
     now=pg.evaluate(LS);by={o['id']:o for o in now}
+    lb=by['settings'].pop('lastBackup',None);assert lb,'読み込んだ時刻が前回のバックアップとして入っていない'  # 控えに lastBackup がないときは読み込んだ時刻を入れる（2026-12-19 の手直し）
     assert len(now)==len(data) and all(by.get(o['id'])==o for o in data),'読み込みで記録が変わった'
     assert 'startAt' not in by['settings']
     for t in ['review','body','today']:pg.click(f'nav [data-tab={t}]');pg.wait_for_timeout(200)

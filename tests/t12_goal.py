@@ -19,6 +19,6 @@ with sync_playwright() as p:
         pg.click('.goalrow [data-a=goalForm]');pg.wait_for_timeout(300);pg.click('#pane [data-a=goalClear]');pg.wait_for_timeout(400)
         print(th,'cleared tile:',pg.locator('.goalrow').inner_text().replace('\n',' / '))
         pg.click('nav [data-tab=today]');pg.wait_for_timeout(200);pg.click('[data-a=settings]');pg.wait_for_timeout(300);print(th,'settings has goal field',pg.locator('#pane [name=goalKg]').count())
-        pg.click('#pane form[data-f=set] button.pri');pg.wait_for_timeout(200);print(th,'settings save toast',pg.locator('#toast').inner_text()[:12])
+        assert pg.locator('#pane form[data-f=set] button.pri').count()==0  # 2026-12-19 #9：「設定を保存」はなくなった（触った時点で保存）
         c.close()
     print(errs or 'no errors');b.close()

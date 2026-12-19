@@ -12,7 +12,7 @@
      - 記録はブラウザの localStorage（キー `lifelens-v1`）。
   2. **Claudeの成果物「LIFELENS 改善案2」**（claude.ai のアーティファクト）
      - `window.claude` があるときは Claude のデータ保存（ユーザーごとのDB）を使う。
-     - 反映するときは `<head>` のホーム画面用タグ（manifest〜theme-color の10行）を外したものを公開する（`docs/OPERATIONS.md`）。
+     - 反映するときは `<head>` のホーム画面用タグ（manifest〜2つ目の theme-color の9行）を外したものを公開する（`docs/OPERATIONS.md`）。
 - 詳しい資料：
   - `docs/SPEC.md` … 画面ごとの仕様と細かい動き
   - `docs/DATA.md` … データの種類・項目・保存のしかた
