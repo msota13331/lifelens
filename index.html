@@ -178,6 +178,8 @@ select.in{-webkit-appearance:none;appearance:none;background-image:linear-gradie
 .dpln{font-size:17px;font-weight:700;margin:12px 0 0}
 .dptm{display:flex;align-items:center;gap:14px}.dptm svg{flex:none;width:84px!important;margin:0!important}.dptm ul{list-style:none;margin:0;padding:0;flex:1;font-size:14px;line-height:1.9}
 .dptm li,.dpmo{display:flex;justify-content:space-between;gap:8px}.dpmo{font-size:14px}
+.dptm ul{min-width:0}.dptm li>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dptm li b,.dpmo b{white-space:nowrap;flex:none}/* 長い名前は「…」で切り、右の数字は1行のまま */
+.acts .btn.wr{flex:1.6;flex-wrap:wrap;align-content:center;gap:0;line-height:1.25;padding:0 12px}/* 幅が狭い画面では「予定と実際を／くわしく ›」の2行にしてボタンの中に収める */
 .err{color:var(--warn);font-size:14px;margin-top:10px}
 .menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .menu button{min-height:84px;border-radius:16px;background:var(--p2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600}
@@ -343,22 +345,26 @@ function flat(list){
 function cutAt(pl,hi){const n=nowAbs();for(const p of pl)if(p.a<n&&p.b>n&&status(p)==='open')hi=Math.min(hi,p.a);return hi}
 function catTotals(list,lo,hi){const t={};for(const x of list){const m=Math.min(x.b,hi)-Math.max(x.a,lo);if(m>0)t[x.cat]=(t[x.cat]||0)+m}return t}
 /* ---------- その日のページ：計算（読むだけ。何も書かない） ---------- */
-/* 1日分のまとめ：点数・どんな日・時間の上位3つ（睡眠・自由は除く）・支出と大きい順の2件・体重・トレーニング */
+/* 1日分のまとめ：点数・どんな日・時間の上位3つ（睡眠・自由は除く。それしかない日はそれを出す）・支出と大きい順の2件（支出がなく収入だけの日は収入）・体重・トレーニング */
 function daySum(d){const o=evGet(d),lo=dn(d)*1440,hi=Math.min(lo+1440,nowAbs());
-  const at=hi>lo?catTotals(entriesIn(lo,hi),lo,hi):{},top3=Object.entries(at).filter(([k])=>k!=='sleep'&&k!=='free').sort((a,b)=>b[1]-a[1]).slice(0,3);
-  const tx=all('tx').filter(x=>x.type==='out'&&x.date===d).sort((a,b)=>b.amt-a.amt||(a.id<b.id?-1:a.id>b.id?1:0)),sp=tx.reduce((a,x)=>a+x.amt,0);
+  const at=hi>lo?catTotals(entriesIn(lo,hi),lo,hi):{},ord=Object.entries(at).sort((a,b)=>b[1]-a[1]),oth=ord.filter(([k])=>k!=='sleep'&&k!=='free'),top3=(oth.length?oth:ord).slice(0,3);
+  const big=(a,b)=>b.amt-a.amt||(a.id<b.id?-1:a.id>b.id?1:0),txs=all('tx').filter(x=>x.date===d);
+  const tx=txs.filter(x=>x.type==='out').sort(big),sp=tx.reduce((a,x)=>a+x.amt,0),ti=txs.filter(x=>x.type==='in').sort(big),inc=ti.reduce((a,x)=>a+x.amt,0);
   const w=items.get('w:'+d),kg=w&&typeof w.kg==='number'&&isFinite(w.kg)?w.kg:null,gym=all('wo').filter(x=>x.date===d).length;
-  return{sc:o&&o.sc!=null?o.sc:null,words:evWords(o),top3,sp,txTop:tx.slice(0,2),kg,gym}}
-/* 前へ戻れる下限の日（なければ null）：記録を始めた日といちばん古い1日の評価の日の早いほう。
-   サンプル表示中は、サンプルの記録（活動・お金・体重・ジム・評価）のいちばん古い日 */
+  return{sc:o&&o.sc!=null?o.sc:null,words:evWords(o),top3,sp,txTop:tx.slice(0,2),inc,inTop:ti.slice(0,2),kg,gym}}
+/* 前へ戻れる下限の日（なければ null）：記録を始めた日・いちばん古い1日の評価の日・いちばん古い記録の日
+   （活動・お金・体重・ジム。バックアップから戻した古い記録も見られるように）のいちばん早い日。今日より後の日は使わない */
+let _dlo=null,_dloK=-1,_dloI=null,_dloS=null;/* 評価と記録のいちばん古い日（記録が変わったときだけ計算し直す） */
 function dpLo(){const T=today();let lo=startDay();const mn=d=>{if(isD(d)&&d<=T&&(lo==null||d<lo))lo=d};
-  for(const x of all('day'))if(evGet(x.date))mn(x.date);
-  if(sample)for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number')mn(fromDn(Math.floor(x.a/1440)));else if(x.kind==='tx'||x.kind==='w'||x.kind==='wo')mn(x.date)}
-  return lo}
+  if(_dloK!==_ver||_dloI!==items||_dloS!==sample){_dloK=_ver;_dloI=items;_dloS=sample;let m=null;const f=d=>{if(isD(d)&&(m==null||d<m))m=d};
+    for(const x of all('day'))if(evGet(x.date))f(x.date);
+    for(const x of items.values()){if(x.kind==='entry'&&typeof x.a==='number')f(fromDn(Math.floor(x.a/1440)));else if((x.kind==='tx'&&!x.recId)||x.kind==='w'||x.kind==='wo')f(x.date)}/* 固定費の「記録する」で入ったお金は数えない（recDays と同じ） */
+    _dlo=m}
+  mn(_dlo);return lo}
 /* 月のカレンダーからページを開く日か：昨日まで、かつ下限の日以後 */
 const dpCan=d=>{const lo=dpLo();return d<today()&&lo!=null&&d>=lo};
-/* ページで cur → n に移れるか：先へは今日まで、前へは下限の日まで（下限がなければ前へは行けない） */
-const dpOk=(cur,n)=>n>cur?n<=today():(()=>{const lo=dpLo();return lo!=null&&n>=lo})();
+/* ページで cur → n に移れるか：今日まで、かつ下限の日から（下限がなければ前へは行けない）。押した時点の今日・下限で決める */
+const dpOk=(cur,n)=>{if(n>today())return false;const lo=dpLo();return lo==null?n>cur:n>=lo};
 
 /* ---------- persistence ---------- */
 const LK='lifelens-v1';
@@ -856,16 +862,19 @@ function evForm(d){open(`<h2>${jd(d)}</h2>${evBox(d)}<div class="acts"><button t
 /* 見出し：‹ 日付 ›。押せないときは disabled（未来・下限より前） */
 const dpHead=d=>{const p=addD(d,-1),n=addD(d,1),b=(x,f,l,t)=>`<button type="button" class="ib" data-a="dayPage" data-d="${x}" data-f="${f}" aria-label="${l}"${dpOk(d,x)?'':' disabled'}>${t}</button>`;
   return `<div class="datenav">${b(p,'p','前の日','‹')}<b>${jd(d)}</b>${b(n,'n','次の日','›')}</div>`};
+/* 開いているページの ‹ › の押せる・押せないを、今の日付と下限で決め直す（0時をまたいだとき・下限が変わったとき） */
+function dpNav(){const g=sh.classList.contains('open')&&pane.querySelector('#dpg');if(!g)return;for(const b of g.querySelectorAll('.datenav [data-f]'))b.disabled=!dpOk(g.dataset.d,b.dataset.d)}
 /* 一文：◯点 · 言葉・言葉（「言葉でのまとめ」を消しているときは点だけ） */
 const dpLine=s=>{const sc=s.sc!=null?s.sc+'点':'',t=S().sumOff?sc:[sc,s.words.join('・')].filter(Boolean).join(' · ');return t?`<p class="dpln num">${t}</p>`:''};
 /* 時間：小さな円と上位3つ */
 const dpTime=(d,s)=>s.top3.length?`<h3 class="subh">時間</h3><div class="dptm">${ringSVG(d,true)}<ul>${s.top3.map(([k,m])=>`<li><span>${cdot(k)} ${esc(CAT[k]?CAT[k].n:'その他')}</span><b class="num">${dur(m)}</b></li>`).join('')}</ul></div>`:'';
-/* お金：支出の合計と大きい順の2件 */
-const dpMoney=s=>s.sp?`<h3 class="subh">お金</h3><div class="dpmo"><span>支出</span><b class="num">${yen(s.sp)}</b></div><p class="mute num" style="margin:2px 0 0">${s.txTop.map(x=>esc(x.memo||MCN[x.mc]||'その他')+' '+yen(x.amt)).join(' · ')}</p>`:'';
+/* お金：支出の合計と大きい順の2件。支出がなく収入だけの日は、収入を同じ形で */
+const dpMoney=s=>{const o=s.sp,l=o?s.txTop:s.inTop;if(!o&&!s.inc)return'';
+  return `<h3 class="subh">お金</h3><div class="dpmo"><span>${o?'支出':'収入'}</span><b class="num">${yen(o?s.sp:s.inc)}</b></div><p class="mute num" style="margin:2px 0 0">${l.map(x=>esc(x.memo||(o?MCN[x.mc]||'その他':incName(x.mc)))+' '+yen(x.amt)).join(' · ')}</p>`};
 /* からだ：体重とトレーニング */
 const dpBody=s=>s.kg!=null||s.gym?`<h3 class="subh">からだ</h3><p class="num" style="margin:2px 0 0;font-size:14px">${[s.kg!=null?'体重 '+s.kg.toFixed(1)+' kg':'',s.gym?'トレーニング':''].filter(Boolean).join(' · ')}</p>`:'';
 /* 下のボタン：直す・予定と実際をくわしく */
-const dpBtns=d=>`<div class="acts"><button type="button" class="btn" data-a="dpEv" data-d="${d}">直す</button><button type="button" class="btn ghost" data-a="goDay" data-d="${d}" data-from="dp">予定と実際をくわしく ›</button></div>`;
+const dpBtns=d=>`<div class="acts"><button type="button" class="btn" data-a="dpEv" data-d="${d}">直す</button><button type="button" class="btn ghost wr" data-a="goDay" data-d="${d}" data-from="dp"><span>予定と実際を</span><span>くわしく ›</span></button></div>`;
 /* 欄を順に並べて開く。f：‹ › で移ったときに読み上げの位置を戻すボタン */
 function dayPage(d,f){const T=today();if(!d||d>T)return;const s=daySum(d);
   const line=dpLine(s),rest=[dpTime(d,s),dpMoney(s),dpBody(s)],none=!line&&!rest.some(Boolean);
@@ -1252,6 +1261,7 @@ function open(html,submit){dp.back=null;toastOff();pane.style.transition='';pane
   const move=(x,y,ev)=>{if(!d)return;const dy=y-d.y,dx=x-d.x;if(!d.on){if(!d.top||dy<8||Math.abs(dx)>dy){if(Math.abs(dx)>10||dy<-6)d=null;return}d.on=true;d.y=y-0.001;}
     if(ev&&ev.cancelable)ev.preventDefault();d.dy=Math.max(0,y-d.y);pane.style.transition='none';pane.style.transform=`translateY(${d.dy}px)`;const b=bd();if(b)b.style.opacity=String(Math.max(.2,1-d.dy/400))};
   const end=()=>{if(!d)return;const was=d;d=null;if(!was.on)return;const v=was.dy/Math.max(1,Date.now()-was.t);pane.style.transition='transform .2s ease';
+    if((was.dy>110||(v>.6&&was.dy>30))&&dp.back){dismiss();return}/* 戻る先（その日のページ）があるときは沈ませず、その場で中身を入れかえる（open が位置を戻す） */
     if(was.dy>110||(v>.6&&was.dy>30)){pane.style.transform='translateY(110%)';setTimeout(()=>{dismiss();pane.style.transition='';pane.style.transform='';const b=bd();if(b)b.style.opacity=''},190)}
     else{pane.style.transform='';const b=bd();if(b)b.style.opacity=''}};
   pane.addEventListener('touchstart',e=>{const t=e.touches[0];/* 評価の線（点数・どんな日？）の上からでも、縦に引けばシートは動く（横になぞったときは move で取りやめる） */if(e.touches.length===1)start(t.clientX,t.clientY,!!e.target.closest('.grab'))},{passive:true});
@@ -1574,7 +1584,7 @@ const act={
   evSel:d=>{if(!d.d||d.d>today())return;evSel={k:evPeriod().key,d:d.d};render()},
   evEdit:d=>{if(!d.d||d.d>today())return;evForm(d.d)},
   /* その日のページを開く（1日の評価の「この日を見る ›」・ページの ‹ ›） */
-  dayPage:d=>{if(!d.d||d.d>today())return;dayPage(d.d,d.f)},
+  dayPage:d=>{if(!d.d||d.d>today())return;const g=d.f&&pane.querySelector('#dpg');if(g&&!dpOk(g.dataset.d,d.d)){dpNav();return}/* ‹ › は押した時点の今日・下限で決める */dayPage(d.d,d.f)},
   /* ページの「直す」：閉じたらページに戻す（evForm の open が印を消すので、開いたあとに入れる） */
   dpEv:d=>{if(!d.d||d.d>today())return;evForm(d.d);dp.back=d.d},
   /* 「‹ 戻る」：同じ日のその日のページを開き直す（後ろは1日の画面のまま） */
@@ -1759,7 +1769,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contai
 const fromHash=()=>{const h=location.hash.slice(1);if(['today','plan','review','body'].includes(h))tab=h};
 window.addEventListener('hashchange',()=>{fromHash();render()});
 const ro=new ResizeObserver(()=>{if(tab==='body')drawWeight();if(tab==='review'&&sub.review==='money')drawMoney()});ro.observe(document.body);
-setInterval(()=>{if(!sh.classList.contains('open')&&!(document.activeElement&&document.activeElement.matches('input,textarea,select')))render()},60000);
+setInterval(()=>{if(!sh.classList.contains('open')&&!(document.activeElement&&document.activeElement.matches('input,textarea,select')))render();else dpNav()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dpNav()});/* シートが開いている間も、その日のページの ‹ › は決め直す */
 fromHash();
 boot();
 }

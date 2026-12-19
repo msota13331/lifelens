@@ -163,6 +163,13 @@ with sync_playwright() as p:
         pg.click('#pane [aria-label=次の日]');pg.wait_for_timeout(150);hswipe(drag,pg,80);hswipe(drag,pg,-80)
         pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300);pg.click('[data-a=dpRet]');pg.wait_for_timeout(300);assert isopen(pg)
         pg.click('#sh .bd',position={'x':10,'y':10});pg.wait_for_timeout(300);assert not isopen(pg)
+        # 下に引いて閉じる・Escape で閉じる（ページそのもの）
+        if pg.locator('#dayv').count():pg.click('[data-a=calBack]');pg.wait_for_timeout(200)
+        pg.click('[data-a=pick][data-d="2026-12-14"]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14'
+        bx=pg.locator('#pane').bounding_box();drag(195,bx['y']+12,195,bx['y']+260);assert not isopen(pg),'下に引いて閉じない'
+        if pg.locator('#dayv').count():pg.click('[data-a=calBack]');pg.wait_for_timeout(200)
+        pg.click('[data-a=pick][data-d="2026-12-14"]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14'
+        pg.keyboard.press('Escape');pg.wait_for_timeout(300);assert not isopen(pg),'Escape で閉じない'
     c,pg=ctx(b);load(pg,DATA);before=pg.evaluate(LSALL);walk(c,pg);assert pg.evaluate(LSALL)==before,'開いただけで localStorage が変わった';c.close()
     c,pg=ctx(b,init=DATA);pg.clock.install(time=NOW);pg.goto(APP);pg.wait_for_timeout(1200)
     w0=pg.evaluate("window.__writes.length");walk(c,pg);pg.wait_for_timeout(500)

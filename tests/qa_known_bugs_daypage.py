@@ -120,7 +120,7 @@ with sync_playwright() as p:
     arr=[ST('2026-12-10'),TX('t','2026-12-05',2000,'あとから足した')]
     c,pg=ctx();load(pg,arr,'2026-12-19T12:00:00+09:00')
     pick(pg,'2026-12-05');a1=isopen(pg)
-    chk('2-7［仕様の確認］始めた日より前にあとから足したお金の日（12/5）はページにならない（仕様どおり）',not a1,a1)
+    chk('2-7［A で直した］始めた日より前にあとから足したお金の日（12/5）が下限になり、ページが開く',a1 and cur(pg)=='2026-12-05' and pg.evaluate('dpLo()')=='2026-12-05',(a1,cur(pg)))
     c.close()
 
     print('==== 3. 今日の 0〜4時（前の日を閉じる時間帯） ====')
@@ -134,7 +134,7 @@ with sync_playwright() as p:
     chk('3-1 2:00 に 12/18（昨日）を押すとページ。仕事 9時間・夕食 ¥1,200',cur(pg)=='2026-12-18' and '9時間' in t and '¥1,200' in t,t[:120].replace('\n','|'))
     nxt(pg);chk('3-2 › で 12/19（今日・2時）に進み、› は押せない',cur(pg)=='2026-12-19' and ndis(pg))
     t=pg.locator('#pane').inner_text()
-    chk('3-3 今日 2:00 のページ：睡眠しかない → 「記録はありません」（睡眠は数えない）',('記録はありません' in t),t[:80].replace('\n','|'))
+    chk('3-3［B で変えた］今日 2:00 のページ：睡眠しかない → 時間の欄に睡眠 1時間（「記録はありません」は出さない）',('記録はありません' not in t) and '睡眠' in t and '1時間' in t,t[:80].replace('\n','|'))
     bdclose(pg)
     chk('3-4 ページを開いて閉じても ll-closed などは変わらない（前の日を閉じたことにならない）',pg.evaluate(LSALL)==ls0)
     pg.click('nav [data-tab=today]');pg.wait_for_timeout(200)
@@ -216,9 +216,10 @@ with sync_playwright() as p:
     nxt(pg);chk('6-3 体重だけの日：「からだ」だけ・「体重 70.0 kg」',heads()==['からだ'] and '体重 70.0 kg' in pg.locator('#pane').inner_text(),pg.locator('#pane').inner_text()[:80])
     nxt(pg);nxt(pg);chk('6-4 トレーニングだけの日：「からだ」に「トレーニング」だけ',heads()==['からだ'] and 'トレーニング' in pg.locator('#pane').inner_text() and '体重' not in pg.locator('#pane').inner_text())
     nxt(pg);t=pg.locator('#pane').inner_text()
-    chk('6-5［仕様の確認］収入だけの日は「記録はありません」（収入は出さない仕様）','記録はありません' in t,t[:80])
+    chk('6-5［B で直した］収入だけの日：お金の欄に「収入 ¥300,000」「給料 ¥300,000」・「記録はありません」は出ない',heads()==['お金'] and '記録はありません' not in t and '収入' in t and '給料 ¥300,000' in t and '支出' not in t,t[:80])
     nxt(pg);t=pg.locator('#pane').inner_text()
-    chk('6-6［仕様の確認］睡眠と「記録しない時間」だけの日は「記録はありません」','記録はありません' in t,t[:80])
+    li=[x.replace('\n',' ').strip() for x in pg.locator('#pane .dptm li').all_inner_texts()]
+    chk('6-6［B で直した］睡眠と「記録しない時間」だけの日：時間の欄に睡眠 8時間・記録しない時間 1時間40分',heads()==['時間'] and '記録はありません' not in t and len(li)==2 and li[0].endswith('8時間') and li[1].endswith('1時間40分'),(t[:80],li))
     c.close()
 
     print('==== 7. ダーク・375×667 の見た目 ====')
@@ -234,7 +235,7 @@ with sync_playwright() as p:
     for w,h in [(375,667),(320,568)]:
         c,pg=ctx(w,h);load(pg,BASE,'2026-12-19T20:00:00+09:00');pick(pg,'2026-12-14');pg.screenshot(path=f'tests/out/qa_dp_{w}.png')
         r=pg.evaluate("(()=>{const b=document.querySelector('#pane [data-a=goDay]'),r=b.getBoundingClientRect();return{sw:b.scrollWidth,cw:b.clientWidth,h:Math.round(r.height),right:r.right}})()")
-        chk(f'7-4 {w}×{h}：「予定と実際をくわしく ›」が1行でボタンの中に収まる',r['sw']<=r['cw'] and r['h']<=60 and r['right']<=w,r)
+        chk(f'7-4 {w}×{h}：「予定と実際をくわしく ›」がボタンの中に収まる（狭いときは2行）',r['sw']<=r['cw'] and r['h']<=60 and r['right']<=w,r)
         c.close()
     # 時間の円（小さな円）の中に時刻の文字がない（過去の日）・今日のページには時刻
     c,pg=ctx();load(pg,BASE+[E('t','2026-12-19',600,700,'work')],'2026-12-19T20:00:00+09:00')
@@ -277,7 +278,7 @@ with sync_playwright() as p:
     old2=[o for o in old if o['kind'] not in('settings','day')]
     c,pg=ctx();load(pg,BASE,'2026-12-19T12:00:00+09:00');imp(pg,json.dumps(old2))
     lo=pg.evaluate('dpLo()');pick(pg,'2026-11-10');a=cur(pg)
-    chk('9-3［仕様の確認］評価のない古い記録を足しても、下限は 12/08 のまま・11/10 はページにならない',lo=='2026-12-08' and a is None,(lo,a))
+    chk('9-3［A で直した］評価のない古い記録を足すと、下限が 11/10（いちばん古い記録の日）に下がりページが開く',lo=='2026-11-10' and a=='2026-11-10',(lo,a))
     c.close()
 
     print('==== 10. サンプル → 自分の記録を始めた直後 ====')
@@ -314,8 +315,8 @@ with sync_playwright() as p:
     gone=not any(o['id']=='day:2026-12-08' for o in json.loads(pg.evaluate("localStorage.getItem('lifelens-v1')")))
     t=pg.locator('#pane').inner_text() if isopen(pg) else ''
     chk('11-1 下限の日（評価だけ）で点を消す → 記録が消え、ページに戻って「記録はありません」',ok and gone and cur(pg)=='2026-12-08' and '記録はありません' in t,(ok,gone,cur(pg),t[:60]))
-    nxt(pg);a=cur(pg)
-    chk('11-2［小］点を消した後、そのページから › で下限より前の日（12/09）に入れる',a!='2026-12-09',a)
+    dis=ndis(pg);press(pg,'dayPage',d='2026-12-09',f='n');a=cur(pg)  # 押せない › を押したことにしても進まない
+    chk('11-2［小］点を消した後、そのページから › で下限より前の日（12/09）に入れない（› は押せない）',dis and a=='2026-12-08',(dis,a))
     bdclose(pg);pick(pg,'2026-12-08')
     chk('11-3 閉じたあとカレンダーの 12/08 は1日の画面（下限が 12/10 に上がった）',not isopen(pg) and pg.locator('#dayv').count()==1)
     c.close()
