@@ -22,7 +22,7 @@ def load(pg,arr,t=NOW):
     pg.clock.install(time=t);pg.goto(APP);pg.evaluate("d=>localStorage.setItem('lifelens-v1',d)",json.dumps(arr));pg.reload();pg.wait_for_timeout(600)
 def to_step4(pg):
     pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200)
-    for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"], #pane form[data-f=dcw] button.pri');pg.wait_for_timeout(150)
+    for i in range(4):pg.locator('#pane [data-a=dcEnd]').count() or (pg.click('#pane [data-a=dcGo][data-n="1"], #pane form[data-f=dcw] button.pri'),pg.wait_for_timeout(150))  # 2026-12-19 #6：使っていない手順は出ないので、⑤に着いたら止める
 def day(pg,i=ID):return next((o for o in pg.evaluate(LS) if o['id']==i),None)
 def sel(k):return '#pane .scl' if k=='sc' else f'#pane .sca[data-k={k}]'
 def at(pg,k,f):

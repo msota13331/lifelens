@@ -23,10 +23,10 @@ def ctx(b,w=390,h=844,th='light',init=None,touch=False):
     return c,pg
 def load(pg,arr,t=NOW):
     pg.clock.install(time=t);pg.goto(APP);pg.evaluate("d=>localStorage.setItem('lifelens-v1',d)",json.dumps(arr));pg.reload();pg.wait_for_timeout(600)
-def to_step4(pg):
+def to_step4(pg,nd=3):  # nd：手順の数（設定とくり返しだけなら①②⑤の3つ。2026-12-19 #6）
     pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200)
-    for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"], #pane form[data-f=dcw] button.pri');pg.wait_for_timeout(150)  # ③は今日の体重があると「次へ」が保存ボタン
-    assert pg.locator('#pane [data-a=dcEnd]').count()==1 and pg.locator('#pane .dcdots i').count()==5
+    for i in range(4):pg.locator('#pane [data-a=dcEnd]').count() or (pg.click('#pane [data-a=dcGo][data-n="1"], #pane form[data-f=dcw] button.pri'),pg.wait_for_timeout(150))  # 2026-12-19 #6：使っていない手順は出ないので、⑤に着いたら止める  # ③は今日の体重があると「次へ」が保存ボタン
+    assert pg.locator('#pane [data-a=dcEnd]').count()==1 and pg.locator('#pane .dcdots i').count()==nd
 def day(pg):
     return next((o for o in pg.evaluate(LS) if o['id']==ID),None)
 def at(pg,f):  # 線の左端から f の位置（つまみの半径ぶんの余白を除いた割合）
@@ -38,7 +38,7 @@ srt=lambda a:sorted(a,key=lambda o:o['id'])
 with sync_playwright() as p:
     b=p.chromium.launch()
     # ---- 1) 古いデータを壊さない ----
-    c,pg=ctx(b);load(pg,data,'2026-12-14T21:30:00+09:00');to_step4(pg)
+    c,pg=ctx(b);load(pg,data,'2026-12-14T21:30:00+09:00');to_step4(pg,4)  # 体重あり・未完了のToDoなし → ③まで
     assert pg.locator('#pane .evv').inner_text()=='—点' and 'no' in pg.locator('#pane .scl').get_attribute('class')
     assert pg.locator('#pane .scl').get_attribute('aria-valuetext')=='未入力' and pg.locator('#pane .evc').is_hidden()
     assert pg.locator(ON).count()==0 and pg.locator('#pane .evca').is_hidden()

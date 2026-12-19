@@ -3,7 +3,7 @@
 #  1) 体重あり → 値が入って表示される／触らず次へ → 保存データが変わらない
 #  2) 直して次へ → 同じ記録（w:日付）が1件のまま値だけ変わる／元に戻すで前の値
 #  3) 今日の体重なし（過去の分はある）→ 前回の値から調整・「はからない」がある（今までどおり）
-#  4) 体重0件 → 空欄・±なし（今までどおり）
+#  4) 体重0件・15日前にだけ体重 → ③は出ない（2026-12-19 #6 使っている手順だけ）
 import os,json
 APP='file://'+os.path.abspath('index.html')
 from playwright.sync_api import sync_playwright
@@ -30,7 +30,7 @@ with sync_playwright() as p:
     assert pg.locator('#pane [data-step]').count()==2 and pg.locator('#pane form[data-f=dcw] [data-n="1"]').count()==0  # 「はからない」は出さない
     assert '記録済み' not in pg.locator('#pane').inner_text()
     pg.click('#pane form[data-f=dcw] button.pri');pg.wait_for_timeout(1200)
-    assert pg.locator('#pane [name=t]').count()==1  # ④へ進んだ
+    assert pg.locator('#pane [data-a=dcEnd]').count()==1  # ToDoを使っていないので④は飛ばして⑤へ（2026-12-19 #6）
     assert pg.evaluate(LS)==before,'触らなければ保存データは変わらない'
     # 2) 直す → 1件のまま値が変わる → 元に戻す
     pg.click('#pane [data-a=dcGo][data-n="-1"]');pg.wait_for_timeout(200)
@@ -52,10 +52,12 @@ with sync_playwright() as p:
     pg.click('#pane form[data-f=dcw] button.pri');pg.wait_for_timeout(1200)
     w=ws(pg);assert len(w)==2 and [x['kg'] for x in w if x['id']=='w:'+D]==[70.4],w
     c.close()
-    # 4) 体重0件 → 空欄・±なし
-    c,pg=page();load(pg,base);to_w(pg)
-    assert pg.input_value('#pane [name=kg]')=='' and pg.locator('#pane [data-step]').count()==0
-    assert pg.locator('#pane form[data-f=dcw] [data-n="1"]').count()==1
-    c.close()
+    # 4) 体重0件 → ③は出ない（①②⑤）。15日前にだけ体重 → 同じ
+    for arr in (base,base+[{'id':'w:2026-12-03','kind':'w','date':'2026-12-03','kg':70.0}]):
+        c,pg=page();load(pg,arr);pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200)
+        assert pg.locator('#pane .dcdots i').count()==3
+        for i in range(2):pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(150)
+        assert pg.locator('#pane form[data-f=dcw]').count()==0 and pg.locator('#pane [data-a=dcEnd]').count()==1
+        c.close()
     b.close()
 print(errs or 'no errors')

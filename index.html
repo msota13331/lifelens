@@ -232,7 +232,7 @@ const incName=k=>{const f=incList().find(([x])=>x===k);return f?f[1]:String(k||'
 const MCOL={food:'#d99a3d',daily:'#7d8a91',hobby:'#a86bd9',social:'#8f9a2e',trans:'#2b9bb8',home:'#5b74d6',comm:'#4f8fa8',sub:'#c46a9a',ins:'#6f7fa8',other:'#9a8f86'};
 const DEF_EX=['ベンチプレス','ショルダープレス','ラットプルダウン'];
 
-let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'week'},sel=today(),calM=today().slice(0,7),wRange=30,loaded=false,saveErr=false,showRt=false,txLim=10,woLim=3,wLim=7,restEnd=0,fx=null,mRange=6,bRange=90,bOff=0,burnOpen=false,catOff=0,mShift=0,revM=null,revP='week',wkAuto=true,txOpen=false,dcStep=0,dnAwake=false,arcLim=6,catVar=true,calOpen=false,qtx=[],qDue=null,qDue2='none',qDate='',drag=null,swipe=null,evP='week',evSel=null;/* evP：1日の評価の週ごと／月ごと。evSel：選んだ日 {k:期間, d:日付} */
+let items=new Map(),sample=false,store=null,tab='today',sub={plan:'cal',review:'week'},sel=today(),calM=today().slice(0,7),wRange=30,loaded=false,saveErr=false,showRt=false,txLim=10,woLim=3,wLim=7,restEnd=0,fx=null,mRange=6,bRange=90,bOff=0,burnOpen=false,catOff=0,mShift=0,revM=null,revP='week',wkAuto=true,txOpen=false,dcStep=0,dcDay=null,dcS=[0,1,2,3,4],dnAwake=false,arcLim=6,catVar=true,calOpen=false,qtx=[],qDue=null,qDue2='none',qDate='',drag=null,swipe=null,evP='week',evSel=null;/* evP：1日の評価の週ごと／月ごと。evSel：選んだ日 {k:期間, d:日付} */
 
 /* ---------- data access ---------- */
 let _kc=null,_km=null,_ks=-1,_ver=0;const _wsc=new Map();const all=k=>{if(_km!==items||_ks!==items.size){_km=items;_ks=items.size;_kc=null}if(!_kc){_kc={};for(const x of items.values())(_kc[x.kind]||(_kc[x.kind]=[])).push(x)}return(_kc[k]||[]).slice()};
@@ -308,8 +308,6 @@ const skipped=pid=>items.has('skip:'+pid);
 const status=p=>entryFor(p.id)?'done':skipped(p.id)?'skip':'open';
 /* 予定は「終わった日」で確認する（23:30〜7:00の睡眠は翌朝に確認） */
 function pending(d){const lo=dn(d)*1440,n=nowAbs(),hi=Math.min(lo+1440,n),sa=startAbs();return planList(d).filter(p=>p.b>lo&&p.b<=hi&&(sa==null||p.b>sa)&&status(p)==='open')}/* 始めた時刻より前に終わった予定は数えない */
-/* 確認していない予定がある日（今日を除く直近7日。記録を始めた日より前は数えない） */
-function pendDays(T){const first=startDay(),out=[];if(!first)return[];for(let i=1;i<=7;i++){const d=addD(T,-i);if(d<first)break;const ps=pendOpen(d);if(ps.length)out.push({d,n:ps.length,ps})}return out}
 /* ほかの記録でほぼ埋まっている予定は、記録済みとみなして数えない */
 function pendOpen(d){return pending(d).filter(p=>{let c=0;for(const e of entriesIn(p.a,p.b))c+=Math.min(e.b,p.b)-Math.max(e.a,p.a);return c<(p.b-p.a)*.9})}
 /* その日の「数え始め」（通算の分）。始めた時刻より前は数えない。
@@ -562,23 +560,33 @@ function evPaint(box,o,tk,tv){if(!box)return;o=o||{};
 const evRepaint=d=>pane.querySelectorAll(`[data-evbox="${d}"]`).forEach(b=>evPaint(b,evGet(d)));
 /* 今日を閉じる：夜に1分で、予定の確認 → 支出 → 体重 → 明日のToDo → 今日のまとめ */
 const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
-function dcCard(T,hr){if(hr<17&&!sample)return'';let done=false;try{done=localStorage.getItem('ll-closed')===T}catch(e){}
-  return `<button class="card dcbtn" data-a="dcOpen"><span class="mo" style="color:var(--acc)">${MOON}</span><span style="flex:1"><b style="font-size:17px">${done?'今日は閉じました':'今日を閉じる'}</b><br><span class="mute" style="font-size:13px">${done?'見直す':'1分で、今日の記録をしめくくる'}</span></span><span class="mute">›</span></button>`}
+/* どの日を閉じるか：17時〜は今日、0:00〜3:59 は前の日（始めた日より前なら出さない）。それ以外は null（カードを出さない）。サンプル表示はいつでも今日 */
+function dcDayFor(T,hr){if(sample||hr>=17)return T;if(hr>=4)return null;const D=addD(T,-1),fs=startDay();return fs&&fs<=D?D:null}
+function dcCard(T,hr){const D=dcDayFor(T,hr);if(!D)return'';let done=false;try{done=localStorage.getItem('ll-closed')===D}catch(e){}
+  return `<button class="card dcbtn" data-a="dcOpen"><span class="mo" style="color:var(--acc)">${MOON}</span><span style="flex:1"><b style="font-size:17px">${done?'今日は閉じました':'今日を閉じる'}</b><br><span class="mute" style="font-size:13px">${done?'見直す':D!==T?jd(D)/* 前の日の分は日付を出す（読み違えないため） */:'1分で、今日の記録をしめくくる'}</span></span><span class="mute">›</span></button>`}
+/* 今日を閉じるで出す手順（開いた時に決めて、閉じるまで変えない）。
+   ③体重は閉じる日を含む直近14日に記録があるときだけ、④明日のToDoは未完了があるか14日以内に完了したものがあるときだけ。サンプル表示は5つとも */
+function dcStepsFor(D){if(sample)return[0,1,2,3,4];const lo=addD(D,-13),out=[0,1];
+  if(all('w').some(w=>w.date>=lo&&w.date<=D))out.push(2);
+  if(all('task').some(t=>!t.done||(t.doneAt&&ymd(new Date(t.doneAt))>=lo)))out.push(3);
+  out.push(4);return out}
+/* 出す手順の中で n 個先（マイナスは前）の手順。端より先へは行かない */
+const dcNext=(s,n)=>{const i=dcS.indexOf(s);return dcS[Math.max(0,Math.min(dcS.length-1,(i<0?0:i)+n))]};
 function dayLine(T){const lo=dn(T)*1440,hi=Math.min(lo+1440,nowAbs()),lo2=dayLo(T),at=catTotals(entriesIn(lo,hi),lo,hi),tot=Object.values(at).reduce((a,v)=>a+v,0),top=Object.entries(at).filter(([k])=>k!=='sleep'&&k!=='free').sort((a,b)=>b[1]-a[1])[0];
   const sp=all('tx').filter(x=>x.type==='out'&&x.date===T).reduce((a,x)=>a+x.amt,0),td=all('task').filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T).length;
   return {rec:hi>lo2?Math.min(100,Math.round(tot/(hi-lo2)*100)):0,top,sp,td}}/* 割合は始めた時刻から */
-function dayClose(step){dcStep=step;const T=today(),N=5,dots=`<div class="dcdots">${Array.from({length:N},(_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
+function dayClose(step){dcStep=step;const T=dcDay||today(),pos=dcS.indexOf(step),dots=`<div class="dcdots">${dcS.map((_,i)=>`<i class="${i<=pos?'on':''}"></i>`).join('')}</div>`;/* T＝閉じる日（0〜4時は前の日） */
   const nav=(next='次へ')=>`<div class="acts">${step?'<button type="button" class="btn ghost" data-a="dcGo" data-n="-1">戻る</button>':''}<button type="button" class="btn pri" data-a="dcGo" data-n="1">${next}</button></div>`;
   let h=`<h2>今日を閉じる</h2>${dots}`;
-  if(step===0){const ps=pending(T).concat(planList(T).filter(p=>p.a<nowAbs()&&p.b>nowAbs()&&status(p)==='open'));
+  if(step===0){const ps=pending(T).concat(T===today()?planList(T).filter(p=>p.a<nowAbs()&&p.b>nowAbs()&&status(p)==='open'):[]);/* 前の日の分では、まだ続いている予定（夜の睡眠など）は出さない */
     h+=`<h3 class="subh" style="margin-top:0">予定はどうでしたか？</h3>${ps.length?ps.map(p=>`<div class="row" style="gap:8px;min-height:52px;border-top:1px solid var(--ln)">${cdot(p.cat)}<span style="flex:1;min-width:0"><b>${esc(p.title)}</b><br><span class="mute num" style="font-size:12px">${hm(p.a)}–${hm(p.b)}</span></span><button class="btn sm pri" data-a="dcPlan" data-id="${esc(p.id)}" data-v="ok">予定どおり</button><button class="btn sm ghost" data-a="dcPlan" data-id="${esc(p.id)}" data-v="skip">しなかった</button></div>`).join('')+(ps.length>1?`<button class="link" style="margin-top:8px" data-a="dcPlan" data-v="all">すべて予定どおりにする</button>`:''):'<p class="empty">確認する予定はありません ✓</p>'}${nav()}`;open(h);return}
   if(step===1){const tx=all('tx').filter(x=>x.date===T).sort((a,b)=>a.id<b.id?-1:1),sp=tx.filter(x=>x.type==='out').reduce((a,x)=>a+x.amt,0);
-    h+=`<h3 class="subh" style="margin-top:0">今日の支出 <span class="num">${yen(sp)}</span></h3>${tx.map(x=>`<div class="row" style="justify-content:space-between;min-height:36px;border-top:1px solid var(--ln);font-size:14px"><span>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</span><b class="num">${x.type==='in'?'+':''}${yen(x.amt)}</b></div>`).join('')||'<p class="empty" style="margin:4px 0">まだありません</p>'}<p class="mute" style="margin:12px 0 6px;font-size:13px">書き忘れはありませんか？</p><div class="row" style="gap:6px;flex-wrap:wrap">${qtx.map((x,i)=>`<button class="chip" data-a="dcTx" data-i="${i}"><span class="dot" style="background:${MCOL[x.mc]||'#999'}"></span>${esc(x.memo||MCN[x.mc])} <span class="num">${yen(x.amt)}</span></button>`).join('')}<button class="chip" data-a="txForm">ほかの支出…</button></div>${nav()}`;open(h);return}
+    h+=`<h3 class="subh" style="margin-top:0">今日の支出 <span class="num">${yen(sp)}</span></h3>${tx.map(x=>`<div class="row" style="justify-content:space-between;min-height:36px;border-top:1px solid var(--ln);font-size:14px"><span>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</span><b class="num">${x.type==='in'?'+':''}${yen(x.amt)}</b></div>`).join('')||'<p class="empty" style="margin:4px 0">まだありません</p>'}<p class="mute" style="margin:12px 0 6px;font-size:13px">書き忘れはありませんか？</p><div class="row" style="gap:6px;flex-wrap:wrap">${qtx.map((x,i)=>`<button class="chip" data-a="dcTx" data-i="${i}" data-d="${T}"><span class="dot" style="background:${MCOL[x.mc]||'#999'}"></span>${esc(x.memo||MCN[x.mc])} <span class="num">${yen(x.amt)}</span></button>`).join('')}<button class="chip" data-a="txForm" data-d="${T}">ほかの支出…</button></div>${nav()}`;open(h);return}
   if(step===2){const w=items.get('w:'+T),ws=all('w').sort((a,b)=>a.date<b.date?-1:1),last=w?w.kg:(ws.length?ws[ws.length-1].kg:null);/* 体重0件なら空欄・±なし。今日の分があればその値で直せる */
     h+=`<h3 class="subh" style="margin-top:0">体重</h3><form data-f="dcw"><div class="step">${last==null?'':'<button type="button" data-step="-0.1" aria-label="0.1kg減らす">−</button>'}<input class="in num" name="kg" inputmode="decimal" value="${last==null?'':last.toFixed(1)}" ${last==null?'placeholder="0.0" ':''}aria-label="体重（kg）">${last==null?'':'<button type="button" data-step="0.1" aria-label="0.1kg増やす">＋</button>'}</div><div class="err" id="err"></div><div class="acts"><button type="button" class="btn ghost" data-a="dcGo" data-n="-1">戻る</button>${w?'<button class="btn pri">次へ</button>':'<button type="button" class="btn ghost" data-a="dcGo" data-n="1">はからない</button><button class="btn pri">記録して次へ</button>'}</div></form>`;
     open(h,v=>{if(!String(v.kg||'').trim())return'体重を入れてください';const kg=Math.round(Number(String(v.kg).replace(',','.'))*10)/10;if(!(kg>20&&kg<300))return'体重を確認してください';
-      const w0=items.get('w:'+T);if(w0&&Math.round(w0.kg*10)/10===kg){dayClose(3);return}/* 変えていなければ何も書かない */
-      const t=track(()=>put({...(w0||{}),id:'w:'+T,kind:'w',date:T,kg}));dayClose(3);if(w0)toast('体重を直しました',t.undo)});return}
+      const w0=items.get('w:'+T);if(w0&&Math.round(w0.kg*10)/10===kg){dayClose(dcNext(2,1));return}/* 変えていなければ何も書かない */
+      const t=track(()=>put({...(w0||{}),id:'w:'+T,kind:'w',date:T,kg}));dayClose(dcNext(2,1));if(w0)toast('体重を直しました',t.undo)});return}
   if(step===3){const tm=addD(T,1),ts=all('task').filter(t=>!t.done&&t.due===tm);
     h+=`<h3 class="subh" style="margin-top:0">明日のToDo</h3>${ts.map(t=>`<div class="row" style="min-height:40px;border-top:1px solid var(--ln);font-size:15px">・${esc(t.title)}</div>`).join('')||'<p class="empty" style="margin:4px 0">まだありません</p>'}<form data-f="dct" class="row" style="margin-top:8px"><input class="in" name="t" placeholder="明日やることを追加" aria-label="明日やることを追加"><button class="btn" style="flex:none;border-radius:12px;padding:0 18px">追加</button></form>${nav()}`;
     open(h,v=>{const t=(v.t||'').trim();if(!t)return'';put({id:uid(),kind:'task',title:t,due:addD(T,1),done:false});dayClose(3)});return}
@@ -611,9 +619,9 @@ function vToday(){
   }
   h+='</div>';
   const X=homeExtras(T,hr);h+=X.backup;const blocks={week:X.week,quick:X.quick};
-  const yPend=pending(addD(T,-1)).length;
   {const dr=dueRecs(T.slice(0,7)).filter(r=>r.day<=Number(T.slice(8)));if(dr.length)h+=`<button class="banner" style="width:100%;text-align:left" data-a="goMoney"><p>定期の${dr.length===1?'「'+esc(dr[0].title)+'」':'項目 <b>'+dr.length+'件</b>'}がまだ記録されていません。確認する ›</p></button>`}
-  {const pd=pendDays(T);if(pd.length===1&&pd[0].d===addD(T,-1))h+=`<button class="banner" style="width:100%;text-align:left" data-a="goDay" data-d="${pd[0].d}"><p>昨日の予定が <b>${pd[0].n}件</b> 未確認です。確認する ›</p></button>`;else if(pd.length===1)h+=`<button class="banner" style="width:100%;text-align:left" data-a="goDay" data-d="${pd[0].d}"><p>${jd(pd[0].d)}の予定が <b>${pd[0].n}件</b> 未確認です。確認する ›</p></button>`;else if(pd.length)h+=`<button class="banner" style="width:100%;text-align:left" data-a="pendSheet"><p>この${pd.length}日で、未確認の予定が <b>${pd.reduce((a,x)=>a+x.n,0)}件</b> あります。まとめて確認する ›</p></button>`}
+  /* 未確認の帯は「昨日」だけ数える（2日前より前は予定タブのその日の画面で確認できる） */
+  {const yd=addD(T,-1),fs=startDay();const ps=fs&&yd>=fs?pendOpen(yd):[];if(ps.length)h+=`<button class="banner" style="width:100%;text-align:left" data-a="goDay" data-d="${yd}"><p>昨日の予定が <b>${ps.length}件</b> 未確認です。確認する ›</p></button>`}
   blocks.flow=timeline(T);const DC=dcCard(T,hr);
   const tasks=all('task'),open=tasks.filter(t=>!t.done&&t.due&&t.due<=T).sort((a,b)=>a.due<b.due?-1:1),doneT=tasks.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T);
   {const tmD=addD(T,1),tmL=tasks.filter(t=>!t.done&&t.due===tmD),later=tasks.filter(t=>!t.done&&(!t.due||t.due>tmD)).length,qd=qDue??(hr>=18?'1':'0');
@@ -1293,9 +1301,9 @@ function planForm(p,d){
 }
 /* 活動：今から始める（タイマー）と、あとから記録を1つにまとめた入力 */
 function actForm(e,msg,opt={}){
-  const ed=!!(e&&e.id&&items.get(e.id)),n=nowAbs();
+  const ed=!!(e&&e.id&&items.get(e.id)),n=nowAbs(),auto=!e&&!opt.cat&&!opt.lock;/* auto：新しく記録するとき。カテゴリの初期値を前回に合わせる */
   let mode=ed||e||opt.mode==='past'?'past':(items.get('timer')?'past':'now');
-  e=e||{a:n-60,b:n,cat:opt.cat||'other',title:''};
+  e=e||{a:n-60,b:n,cat:opt.cat||(auto?(opt.keep?opt.keep.v:lastCat('')):'other'),title:''};/* keep：「今から／あとから」を切りかえる前のカテゴリ */
   const seg=ed||opt.lock?'':`<div class="seg"><button type="button" class="${mode==='now'?'on':''}" data-a="actMode" data-v="now">今から始める</button><button type="button" class="${mode==='past'?'on':''}" data-a="actMode" data-v="past">あとから記録</button></div>`;
   open(`<h2>${ed?'記録を編集':'活動を記録'}</h2>${seg}${msg?`<p class="err" style="margin-top:0">${esc(msg)}</p>`:''}<form data-f="act">${ed?'':recentChips('act')}<label class="f">していること</label><input class="in" name="title" value="${esc(e.title||'')}" placeholder="例：読書、散歩、ゲーム">${mode==='past'&&!ed&&!opt.lock?quickSpan():''}${mode==='past'?timeFields(absDate(e.a),e.a%1440,e.b%1440):''}<label class="f">カテゴリ</label>${catChips('cat',e.cat==='free'?'other':e.cat)}<div class="err" id="err"></div><div class="acts"><button class="btn pri">${mode==='now'?'開始':'保存'}</button><button type="button" class="btn ghost" data-a="${ed?'delAsk':'close'}" ${ed?`data-id="${esc(e.id)}"`:''}>${ed?'削除':'閉じる'}</button></div></form>`,
   (v,force)=>{
@@ -1312,7 +1320,13 @@ function actForm(e,msg,opt={}){
     close();toast(ed?'記録を直しました':'記録しました',t.undo);
   });
   pane._opt={...opt,e:ed?e:(opt.e||null)};
+  if(auto){const f=pane.querySelector('form[data-f=act]');if(f){f._catMan=!!(opt.keep&&opt.keep.man);/* 自分でカテゴリを押したら、その後は自動で変えない */
+    f.elements.title.addEventListener('input',()=>{if(!f._catMan)setChip(f,'cat',lastCat(f.elements.title.value.trim()))})}}
 }
+/* 活動のカテゴリの初期値：同じ名前の、自分で記録した活動のいちばん新しいもの → なければ自分で記録したいちばん新しい活動 → なければ「その他」。
+   予定からできた記録（planId あり）と「記録しない時間」は数えない。使わないカテゴリなら「その他」 */
+function lastCat(t){let la=null,lt=null;for(const x of all('entry')){if(x.planId||x.cat==='free'||typeof x.a!=='number')continue;if(!la||x.a>la.a)la=x;if(t&&x.title===t&&(!lt||x.a>lt.a))lt=x}
+  const c=(lt||la||{}).cat;return c&&CATS.some(([k])=>k===c)?c:'other'}
 const entryForm=(e,msg,opt)=>actForm(e,msg,{...(opt||{}),mode:'past'});
 /* あとから記録：よく使う時間の範囲をワンタップで入れる */
 function quickSpan(){const n=nowAbs(),lo=dn(today())*1440,prev=all('entry').filter(x=>x.b<=n&&x.b>n-720).sort((a,b)=>b.b-a.b)[0];
@@ -1327,9 +1341,9 @@ function taskForm(t){
 function topMc(){const since=addD(today(),-60),c={};for(const x of all('tx'))if(x.type==='out'&&!x.recId&&x.date>=since&&MCN[x.mc])c[x.mc]=(c[x.mc]||0)+1;
   const out=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,4);for(const k of['food','daily','social','trans'])if(out.length<4&&!out.includes(k))out.push(k);return out}
 /* お金の記録：金額 → 使いみち → 保存 を上に。固定費・払い方・メモ・日付は「詳しく」にたたむ */
-function txForm(x){
+function txForm(x,d0){/* d0：新しく記録するときの日付（今日を閉じるで前の日の分を入れるとき） */
   const ed=!!x,top=topMc(),mc0=top.find(k=>!FIXDEF.includes(k))||'food';/* 初めに選ぶのは固定費でない使いみち（家賃などが勝手に付かないように） */
-  x=x||{type:'out',amt:'',mc:mc0,memo:'',date:today()};
+  x=x||{type:'out',amt:'',mc:mc0,memo:'',date:isD(d0)&&d0<=today()?d0:today()};
   const il=incList(),fixed=isFixed(x),omc=x.type==='out'?x.mc:mc0,imc=x.type==='in'&&(il.some(([k])=>k===x.mc)||String(x.mc||'').startsWith('inc_'))?x.mc:'salary';
   const vis=top.concat(top.includes(omc)?[]:[omc]),order=vis.concat(MC.map(([k])=>k).filter(k=>!vis.includes(k)));
   const moreOpen=ed&&(!!x.memo||!!x.card||x.date!==today()||(x.type==='out'&&fixed!==FIXDEF.includes(x.mc)));/* 直すときは入っている値を隠さない */
@@ -1438,16 +1452,14 @@ const act={
   close:()=>close(),recMenu:()=>recMenu(),settings:()=>settings(),recForm:()=>recForm(null),
   routineForm:d=>routineForm(d.id?items.get(d.id):null),
   weightForm:d=>weightForm(d.id?items.get(d.id):null),
-  planForm:d=>planForm(null,d.d||(tab==='plan'?sel:today())),taskForm:d=>taskForm(d.id?items.get(d.id):null),txForm:d=>txForm(d.id?items.get(d.id):null),
+  planForm:d=>planForm(null,d.d||(tab==='plan'?sel:today())),taskForm:d=>taskForm(d.id?items.get(d.id):null),txForm:d=>txForm(d.id?items.get(d.id):null,d.d),
   actForm:()=>actForm(null,null,{mode:'now'}),
-  actMode:d=>{const o=pane._opt||{};actForm(null,null,{...o,e:null,mode:d.v})},
+  actMode:d=>{const o=pane._opt||{},f=pane.querySelector('form[data-f=act]');actForm(null,null,{...o,e:null,mode:d.v,keep:f&&f.elements.cat?{v:f.elements.cat.value,man:!!f._catMan}:null})},/* 選んでいたカテゴリは切りかえても同じ */
   editPlan:d=>{const p=items.get(d.id);if(p)planForm(p)},
   editEntry:d=>{const e=items.get(d.id);if(e)entryForm(e)},
   routines:d=>{const rid=d&&d.id&&String(d.id).startsWith('r:')?d.id.split(':')[1]:null,r=rid&&items.get(rid);if(r)routineForm(r,true);else settings()},
   sub:d=>{sub[d.k]=d.v;render();window.scrollTo(0,0)},
   confirm:d=>confirmPlan(d.id),
-  pendSheet:()=>{const pd=pendDays(today());if(!pd.length)return;open(`<h2>未確認の予定</h2>${pd.map(x=>`<div class="row" style="gap:8px;min-height:52px;border-top:1px solid var(--ln)"><span style="flex:1"><b>${jd(x.d)}</b> <span class="mute num">${x.n}件</span></span><button class="btn sm ghost" data-a="goDay" data-d="${x.d}">見る</button><button class="btn sm pri" data-a="confirmAll" data-d="${x.d}">予定どおり</button></div>`).join('')}<div class="acts"><button class="btn pri" data-a="confirmDays">すべて予定どおりにする</button></div>`)},
-  confirmDays:()=>{const pd=pendDays(today());let n=0,k=0;const t=track(()=>batch(()=>{for(const x of pd)for(const p of x.ps){if(confirmPlan(p.id,true,true))n++;else k++}}));close();if(n||k)toast((n?n+'件を予定どおりにしました':'')+(k?(n?'。':'')+k+'件はほかの記録と重なるため残しました':''),n?t.undo:null);render()},
   confirmAll:d=>{const ps=pending(d.d);let n=0;const t=track(()=>batch(()=>{for(const p of ps){if(confirmPlan(p.id,true))n++;else break}}));if(n)toast(n+'件を予定どおりにしました',t.undo)},
   fix:d=>{const p=findPlan(d.id);if(!p)return;const e=entryFor(p.id);entryForm(e||{kind:'entry',a:p.a,b:Math.min(p.b,nowAbs()),cat:p.cat,title:p.title,planId:p.id},null,{lock:true})},
   skip:d=>{put({id:'skip:'+d.id,kind:'skip',planId:d.id});toast('「しなかった」にしました',()=>del('skip:'+d.id))},
@@ -1467,8 +1479,8 @@ const act={
   qdue:d=>{if(d.k==='quickTask')qDue=d.v;else qDue2=d.v;render();const i=document.querySelector(`form[data-f="${d.k}"] [name=t]`);if(i)i.focus()},
   goTodo:()=>{tab='plan';sub.plan='todo';location.hash='plan';render();window.scrollTo(0,0)},
   rhythm:()=>setupForm(true),
-  dcOpen:()=>dayClose(0),
-  dcGo:d=>dayClose(Math.max(0,Math.min(4,dcStep+Number(d.n)))),
+  dcOpen:()=>{dcDay=dcDayFor(today(),new Date().getHours())||today();dcS=dcStepsFor(dcDay);dayClose(0)},/* 閉じる日と出す手順はここで決める */
+  dcGo:d=>dayClose(dcNext(dcStep,Number(d.n))),
   dcEnd:()=>{close();render();toast('今日を閉じました。また明日')},
   goEv:d=>{tab='review';sub.review='eval';evP=d.u==='month'?'month':'week';if(evP==='week')sel=d.d;else revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
   evP:d=>{evP=d.v==='month'?'month':'week';render()},
@@ -1476,7 +1488,7 @@ const act={
   evEdit:d=>{if(!d.d||d.d>today())return;evForm(d.d)},
   evAxClr:d=>{setDay(d.d,{x:null,y:null});evRepaint(d.d)},/* 1日の評価：どんな日？を取り消す（2本とも） */
   evClr:d=>{setDay(d.d,{sc:null});evRepaint(d.d)},/* 1日の評価：点を取り消す */
-  dcPlan:d=>{const T=today();if(d.v==='all'){const ps=pending(T);track(()=>batch(()=>{for(const p of ps)confirmPlan(p.id,true,true)}))}else if(d.v==='ok'){if(!confirmPlan(d.id,true,true)){toast('ほかの記録と重なっています。あとで「直す」から直してください');}}else put({id:'skip:'+d.id,kind:'skip',planId:d.id});render();dayClose(0)},
+  dcPlan:d=>{const T=dcDay||today();if(d.v==='all'){const ps=pending(T);track(()=>batch(()=>{for(const p of ps)confirmPlan(p.id,true,true)}))}else if(d.v==='ok'){if(!confirmPlan(d.id,true,true)){toast('ほかの記録と重なっています。あとで「直す」から直してください');}}else put({id:'skip:'+d.id,kind:'skip',planId:d.id});render();dayClose(0)},
   dcTx:d=>{act.quickTx(d);render();dayClose(1)},
   goWk:d=>{tab='review';sub.review='week';sel=d.d;location.hash='review';render();window.scrollTo(0,0)},
   goMo:d=>{tab='review';sub.review='month';revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
@@ -1546,7 +1558,7 @@ const act={
   routineEnd:d=>{const r=items.get(d.id);if(!r)return;const T=today();if(!r.from||r.from<T)put({...r,until:addD(T,-1)});else del(r.id);settings();toast('くり返しをやめました（過去の日はそのまま）')},
   recDel:d=>{const r=items.get(d.id);del(d.id);settings();if(r)toast('「'+r.title+'」を削除しました（記録済みのお金は残ります）',()=>{put(r);settings()})},
   recEdit:d=>{const r=items.get(d.id);if(r)recForm(r)},
-  quickTx:d=>{const x=qtx[Number(d.i)];if(!x)return;const id=uid();put({id,kind:'tx',type:'out',amt:x.amt,mc:x.mc,fixed:!!x.fixed,memo:x.memo||'',date:today()});toast('「'+(x.memo||MCN[x.mc])+' '+yen(x.amt)+'」を記録しました',()=>del(id))},
+  quickTx:d=>{const x=qtx[Number(d.i)];if(!x)return;const id=uid();put({id,kind:'tx',type:'out',amt:x.amt,mc:x.mc,fixed:!!x.fixed,memo:x.memo||'',date:isD(d.d)&&d.d<=today()?d.d:today()});toast('「'+(x.memo||MCN[x.mc])+' '+yen(x.amt)+'」を記録しました',()=>del(id))},
   recDo:d=>{const r=items.get(d.id);if(!r)return;const[y,m]=d.m.split('-').map(Number),day=Math.min(r.day,new Date(y,m,0).getDate());const id=uid();put({id,kind:'tx',type:r.type,amt:r.amt,mc:r.mc,fixed:!!r.fixed,memo:r.title,date:d.m+'-'+pad(day),recId:r.id});toast('「'+r.title+'」を記録しました',()=>del(id))},
   recSkip:d=>{const id='rskip:'+d.id+':'+d.m;put({id,kind:'rskip',recId:d.id,m:d.m});toast('今月はなしにしました',()=>del(id))},
   startReal:()=>{open(`<h2>自分の記録を始める</h2><p>サンプルを消して、空の状態から始めます。睡眠・朝食・仕事・夕食のくり返しの予定を最初に入れておきます（設定で変更できます）。</p><div class="acts"><button class="btn pri" data-a="startRealYes">始める</button><button class="btn ghost" data-a="close">もう少し試す</button></div>`)},
@@ -1572,7 +1584,7 @@ const act={
 function onClick(e){
   const t=e.target.closest('[data-a],[data-tab],[data-chip],[data-type],[data-step],[data-fill],[data-due],[data-span],[data-dur]');if(!t)return;
   const f=t.closest('form');
-  if(t.dataset.chip){const nm=t.dataset.chip;setChip(f,nm,t.dataset.v);if(nm==='rep'){syncRep(f,t.dataset.v);return}if(nm==='mode'){const m=t.dataset.v;if(m==='auto')delete document.documentElement.dataset.mode;else document.documentElement.dataset.mode=m;return}if(nm==='rem'){const at=f.querySelector('[data-remat]');if(at)at.style.display=t.dataset.v==='at'?'flex':'none';return}if(nm==='mci'){const w=f.querySelector('[data-incnew]'),ad=f.querySelector('[data-a=incAdd]');if(w){w.hidden=true;f.elements.incNew.value=''}if(ad)ad.classList.remove('on')}if(nm==='mc'&&f.elements.fixed)f.elements.fixed.checked=FIXDEF.includes(t.dataset.v);return}
+  if(t.dataset.chip){const nm=t.dataset.chip;setChip(f,nm,t.dataset.v);if(nm==='cat')f._catMan=true;/* 活動：自分で選んだ印 */if(nm==='rep'){syncRep(f,t.dataset.v);return}if(nm==='mode'){const m=t.dataset.v;if(m==='auto')delete document.documentElement.dataset.mode;else document.documentElement.dataset.mode=m;return}if(nm==='rem'){const at=f.querySelector('[data-remat]');if(at)at.style.display=t.dataset.v==='at'?'flex':'none';return}if(nm==='mci'){const w=f.querySelector('[data-incnew]'),ad=f.querySelector('[data-a=incAdd]');if(w){w.hidden=true;f.elements.incNew.value=''}if(ad)ad.classList.remove('on')}if(nm==='mc'&&f.elements.fixed)f.elements.fixed.checked=FIXDEF.includes(t.dataset.v);return}
   if(t.dataset.type){f.elements.type.value=t.dataset.type;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));f.querySelectorAll('[data-out]').forEach(x=>x.style.display=t.dataset.type==='out'?'block':'none');f.querySelectorAll('[data-in]').forEach(x=>x.style.display=t.dataset.type==='in'?'block':'none');return}
   if(t.dataset.step){const i=f.elements.kg;const v=Number(String(i.value).replace(',','.'))||0;i.value=(Math.round((v+Number(t.dataset.step))*10)/10).toFixed(1);return}
   if(t.dataset.span){const a=Number(t.dataset.span),n=nowAbs();f.elements.date.value=absDate(a);f.elements.s.value=hm(a);f.elements.e.value=hm(n);t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t));return}

@@ -65,7 +65,7 @@ with sync_playwright() as p:
         c,pg=ctx(b,th=th);load(pg,None)
         assert pg.locator('[data-a=startReal]').count()>0
         pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200)
-        for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"], #pane form[data-f=dcw] button.pri');pg.wait_for_timeout(150)  # ③は今日の体重があると「次へ」が保存ボタン
+        for i in range(4):pg.locator('#pane [data-a=dcEnd]').count() or (pg.click('#pane [data-a=dcGo][data-n="1"], #pane form[data-f=dcw] button.pri'),pg.wait_for_timeout(150))  # 2026-12-19 #6：使っていない手順は出ないので、⑤に着いたら止める  # ③は今日の体重があると「次へ」が保存ボタン
         assert pg.locator('#pane .evv').inner_text()=='—点'  # 今日は見本に入れない
         pg.click('#pane [data-a=dcEnd]');pg.wait_for_timeout(200)
         go(pg);assert pg.locator('.evhead').inner_text().startswith('平均') and pg.locator('#evmap circle[data-d]').count()>=3

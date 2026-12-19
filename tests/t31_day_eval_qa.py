@@ -35,7 +35,7 @@ def load(pg,arr,t):
 def go(pg):pg.click('nav [data-tab=review]');pg.wait_for_timeout(150);pg.click('.seg [data-v=eval]');pg.wait_for_timeout(200)
 def to_step4(pg):
     pg.click('[data-a=dcOpen]');pg.wait_for_timeout(200)
-    for i in range(4):pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(120)
+    for i in range(4):pg.locator('#pane [data-a=dcEnd]').count() or (pg.click('#pane [data-a=dcGo][data-n="1"]'),pg.wait_for_timeout(120))  # 2026-12-19 #6：使っていない手順は出ないので、⑤に着いたら止める
 def tap(pg,f):
     bb=pg.locator('#pane .scl').bounding_box();pg.mouse.click(bb['x']+14+(bb['width']-28)*f,bb['y']+bb['height']/2)
 def ax(pg,k,f):  # どんな日？の線（k は x／y）の左端から f の位置を押す（0 → -1、0.5 → 0、1 → 1）
