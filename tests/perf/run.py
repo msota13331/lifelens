@@ -23,9 +23,10 @@ with sync_playwright() as p:
         pg.reload();pg.wait_for_timeout(200)
         lt=pg.evaluate("""async()=>{await new Promise(r=>{const ch=()=>document.querySelector('nav [data-tab=plan]')&&document.querySelector('#view .card')?r():setTimeout(ch,20);ch()});return Math.round(performance.now())}""")
         res={'load(ms since nav)':lt,'items':pg.evaluate("JSON.parse(localStorage.getItem('lifelens-v1')).length")}
-        for name,sel in [('予定タブ','nav [data-tab=plan]'),('日付を開く','[data-a=pick][data-d="2026-12-09"]'),('ふりかえり週','nav [data-tab=review]'),('月','[data-a=sub][data-v=month]'),('お金','[data-a=sub][data-v=money]'),('1日の評価週','.seg [data-v=eval]'),('1日の評価月','[data-a=evP][data-v=month]'),('からだ','nav [data-tab=body]'),('体重1年','[data-a=wr][data-v="365"]'),('体重全期間','[data-a=wr][data-v="0"]'),('種目の推移','[data-a=exView]'),('今日','nav [data-tab=today]')]:
+        for name,sel in [('予定タブ','nav [data-tab=plan]'),('その日のページ','[data-a=pick][data-d="2026-12-09"]'),('日付を開く','[data-a=pick][data-d="2026-12-14"]'),('ふりかえり週','nav [data-tab=review]'),('月','[data-a=sub][data-v=month]'),('お金','[data-a=sub][data-v=money]'),('1日の評価週','.seg [data-v=eval]'),('1日の評価月','[data-a=evP][data-v=month]'),('からだ','nav [data-tab=body]'),('体重1年','[data-a=wr][data-v="365"]'),('体重全期間','[data-a=wr][data-v="0"]'),('種目の推移','[data-a=exView]'),('今日','nav [data-tab=today]')]:
             if name=='種目の推移':pg.click('nav [data-tab=body]') if False else None
             res[name]=pg.evaluate(T,sel)
+            if name=='その日のページ':pg.click('#sh .bd',position={'x':10,'y':10});pg.wait_for_timeout(300)  # 測ったら閉じる
             if name=='日付を開く' and res[name]==-1:pass
         # save timing: add tx via function
         pg.evaluate("document.querySelector('#sh').classList.remove('open')")
@@ -34,6 +35,8 @@ with sync_playwright() as p:
         res['保存サイズMB']=round(pg.evaluate("localStorage.getItem('lifelens-v1').length")*2/1e6,2)
         print('CPU x%d'%rate,json.dumps(res,ensure_ascii=False),errs[:3] or 'no errors')
         assert not errs and min(res['1日の評価週'],res['1日の評価月'])>0,res
+        assert res['その日のページ']>0,'その日のページが開かない'
         if rate==4:assert max(res['1日の評価週'],res['1日の評価月'])<=250,'1日の評価の表示が0.25秒を超えた'
+        if rate==4:assert res['その日のページ']<=250,'その日のページの表示が0.25秒を超えた'
         c.close()
     b.close()

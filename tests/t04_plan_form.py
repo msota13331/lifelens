@@ -29,7 +29,7 @@ with sync_playwright() as p:
         pg.click('nav [data-tab=plan]');pg.wait_for_timeout(300)
         cal=pg.locator('.calm').inner_text();print(th,'cal has',[x for x in ['京都旅行','夜勤','休み'] if x in cal])
         pg.locator('.card').filter(has=pg.locator('.calm')).screenshot(path=f'tests/out/pf_cal_{th}.png')
-        pg.click('[data-a=pick][data-d="2026-12-15"]');pg.wait_for_timeout(300);print(th,'day15 banner:',pg.locator('#app').inner_text().count('京都旅行'),'ring?',pg.locator('#dayv svg').count())
+        pg.evaluate("d=>{const b=document.createElement('button');b.dataset.a='goDay';b.dataset.d=d;document.body.append(b);b.click();b.remove()}",'2026-12-15');pg.wait_for_timeout(300);print(th,'day15 banner:',pg.locator('#app').inner_text().count('京都旅行'),'ring?',pg.locator('#dayv svg').count())
         pg.click('[data-a=editPlan] >> nth=0');pg.wait_for_timeout(300);print(th,'edit values',pg.input_value('#pane [name=date]'),pg.input_value('#pane [name=s]'),pg.input_value('#pane [name=end]'),pg.input_value('#pane [name=e]'))
         c.close()
     print(errs or 'no errors');b.close()

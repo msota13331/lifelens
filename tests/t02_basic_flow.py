@@ -16,9 +16,10 @@ with sync_playwright() as p:
             pg.click('[data-a=dcOpen]');pg.wait_for_timeout(300);pg.click('#pane [data-a=dcGo][data-n="1"]');pg.wait_for_timeout(300);n0=len(pg.locator('#pane [data-a=dcTx]').all());pg.click('#pane [data-a=dcTx]');pg.wait_for_timeout(300);print('quickTx chips',n0,'toast',pg.locator('#toast').inner_text()[:40]);pg.keyboard.press('Escape');pg.wait_for_timeout(300)
             pg.click('[data-a=goDay]');pg.wait_for_timeout(400);print('goDay -> tab plan dayv:',pg.locator('#dayv').count(),pg.evaluate('location.hash'))
         pg.click('nav [data-tab=plan]');pg.wait_for_timeout(300)
-        pg.click('[data-a=pick][data-d="2026-12-09"]');pg.wait_for_timeout(400);pg.add_style_tag(content=css);pg.screenshot(path=out+f'past_{th}.png',full_page=True)
+        pg.evaluate("d=>{const b=document.createElement('button');b.dataset.a='goDay';b.dataset.d=d;document.body.append(b);b.click();b.remove()}",'2026-12-09');  # 過去の日はカレンダーからだと「その日のページ」なので、1日の画面は goDay で開く
+        pg.wait_for_timeout(400);pg.add_style_tag(content=css);pg.screenshot(path=out+f'past_{th}.png',full_page=True)
         pg.click('[data-a=calToday]');pg.wait_for_timeout(400);pg.add_style_tag(content=css);pg.screenshot(path=out+f'todayday_{th}.png',full_page=True)
-        pg.click('[data-a=calBack]');pg.wait_for_timeout(300);pg.click('[data-a=pick][data-d="2026-12-16"]');pg.wait_for_timeout(400);print(th,'future has ring?',pg.locator('#dayv svg').count())
+        pg.click('[data-a=calBack]');pg.wait_for_timeout(300);pg.evaluate("d=>{const b=document.createElement('button');b.dataset.a='goDay';b.dataset.d=d;document.body.append(b);b.click();b.remove()}",'2026-12-16');pg.wait_for_timeout(400);print(th,'future has ring?',pg.locator('#dayv svg').count())
         pg.click('nav [data-tab=review]');pg.wait_for_timeout(300);print(th,'review segs',pg.locator('.seg').first.inner_text().replace('\n','/'))
         pg.add_style_tag(content=css);pg.screenshot(path=out+f'week_{th}.png',full_page=True)
         pg.click('[data-a=sub][data-v=money]');pg.wait_for_timeout(400)

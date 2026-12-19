@@ -110,15 +110,83 @@ with sync_playwright() as p:
     pg.click('#view [data-a=dayPage]:text("この日を見る")');pg.wait_for_timeout(300)
     assert cur(pg)=='2026-12-14' and pg.locator('nav [data-tab=review].on').count()==1 and pg.locator('#view .exd').count()==1,'評価からページが開かない／後ろの画面が変わった'
     c.close()
+    # ---- 月のカレンダーの入口 ----
+    c,pg=ctx(b);load(pg,DATA)
+    pg.click('nav [data-tab=plan]');pg.wait_for_timeout(300)
+    def pick(d):pg.click(f'[data-a=pick][data-d="{d}"]');pg.wait_for_timeout(300)
+    pick('2026-12-14');assert cur(pg)=='2026-12-14','カレンダーの過去の日でページが出ない'
+    assert pg.locator('#dayv').count()==0,'後ろが1日の画面になった'
+    pg.click('#sh .bd',position={'x':10,'y':10});pg.wait_for_timeout(300);assert not isopen(pg) and pg.locator('.calm').count()==1  # 閉じるとカレンダー
+    for d in ['2026-12-19','2026-12-25','2026-12-07']:
+        if pg.locator('#dayv').count():pg.click('[data-a=calBack]');pg.wait_for_timeout(200)
+        pick(d);assert pg.locator('#dayv').count()==1 and not isopen(pg),d+' で1日の画面にならない'
+        assert pg.locator('[data-a=dpRet]').count()==0,'カレンダーから直接開いたのに ‹ 戻る が出た'
+    # 週の帯で過去の日を押してもページは出ない（今のまま）
+    pg.click('[data-a=calToday]');pg.wait_for_timeout(200);pg.click('#wkstrip [data-a=pick][data-d="2026-12-14"]');pg.wait_for_timeout(300)
+    assert not isopen(pg) and pg.locator('#dayv').count()==1,'週の帯でページが開いた'
+    # ---- 予定と実際をくわしく › と ‹ 戻る ----
+    pg.click('[data-a=calBack]');pg.wait_for_timeout(200);pick('2026-12-14')
+    pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300)
+    assert not isopen(pg) and pg.locator('#dayv').count()==1 and pg.locator('[data-a=dpRet]').count()==1
+    y1=pg.locator('[data-a=dpRet]').bounding_box()['y'];y2=pg.locator('[data-a=calBack]').bounding_box()['y'];assert y1<y2,'‹ 戻る が「‹ 12月」の上にない'
+    pg.click('[data-a=dpRet]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14' and pg.locator('#dayv').count()==1,'‹ 戻る でページに戻らない'
+    def to_ret():
+        pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300);assert pg.locator('[data-a=dpRet]').count()==1
+    to_ret();pg.click('nav [data-tab=today]');pg.wait_for_timeout(200);pg.click('nav [data-tab=plan]');pg.wait_for_timeout(200)
+    assert pg.locator('[data-a=dpRet]').count()==0,'ほかのタブで ‹ 戻る が消えない'
+    pg.click('[data-a=calBack]');pg.wait_for_timeout(200);pick('2026-12-14');to_ret();pg.click('[data-a=calBack]');pg.wait_for_timeout(200);assert pg.locator('[data-a=dpRet]').count()==0
+    pick('2026-12-14');to_ret();pg.click('#wkstrip [data-a=pick][data-d="2026-12-15"]');pg.wait_for_timeout(200);assert pg.locator('[data-a=dpRet]').count()==0,'週の帯で別の日にしても消えない'
+    # ---- 直す → 閉じるとページに戻る ----
+    pg.click('[data-a=calBack]');pg.wait_for_timeout(200);pick('2026-12-14')
+    pg.click('#pane [data-a=dpEv]');pg.wait_for_timeout(300);assert cur(pg) is None and pg.locator('#pane [data-evbox]').count()==1
+    bb=pg.locator('#pane .scl').bounding_box();pg.mouse.click(bb['x']+14+(bb['width']-28)*.4,bb['y']+bb['height']/2);pg.wait_for_timeout(200)  # 点を 40 に（t27 と同じ押し方）
+    sc=[o for o in json.loads(pg.evaluate("localStorage.getItem('lifelens-v1')")) if o['id']=='day:2026-12-14'][0]['sc']
+    pg.click('#pane [data-a=close]');pg.wait_for_timeout(300)
+    assert cur(pg)=='2026-12-14','直すを閉じてページに戻らない'
+    assert pg.locator('#pane .dpln').inner_text().startswith(f'{sc}点'),(sc,pg.locator('#pane .dpln').inner_text())
+    assert sc==40,sc
+    drag=touch(c,pg);pg.click('#pane [data-a=dpEv]');pg.wait_for_timeout(300)
+    bx=pg.locator('#pane').bounding_box();drag(195,bx['y']+12,195,bx['y']+260);assert cur(pg)=='2026-12-14','直すを下に引いて閉じてページに戻らない'
+    pg.click('#pane [data-a=dpEv]');pg.wait_for_timeout(300);pg.keyboard.press('Escape');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14'
+    pg.click('#sh .bd',position={'x':10,'y':10});pg.wait_for_timeout(300);assert not isopen(pg)
+    # 1日の評価の画面の「直す」は閉じるだけ
+    pg.click('nav [data-tab=review]');pg.wait_for_timeout(200);pg.click('.seg [data-v=eval]');pg.wait_for_timeout(300)
+    pg.click('#view [data-a=evEdit]');pg.wait_for_timeout(300);pg.click('#pane [data-a=close]');pg.wait_for_timeout(300)
+    assert not isopen(pg),'評価の画面の直すを閉じたらページが開いた'
+    pg.click('#view [data-a=dayPage]:text("この日を見る")');pg.wait_for_timeout(300);bx=pg.locator('#pane').bounding_box();drag(195,bx['y']+12,195,bx['y']+260)
+    assert not isopen(pg) and pg.locator('#view .exd').count()==1,'閉じると1日の評価の画面に戻らない'
+    c.close()
     # ---- データを守る：開く・‹ ›・スワイプ・閉じる で localStorage が1文字も変わらない ----
     def walk(c,pg):
-        drag=touch(c,pg);page_open(pg,'2026-12-14')
+        drag=touch(c,pg);pg.click('nav [data-tab=plan]');pg.wait_for_timeout(300);pg.click('[data-a=pick][data-d="2026-12-14"]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14'
         pg.click('#pane [aria-label=前の日]');pg.wait_for_timeout(150);pg.click('#pane [aria-label=次の日]');pg.wait_for_timeout(150)
         pg.click('#pane [aria-label=次の日]');pg.wait_for_timeout(150);hswipe(drag,pg,80);hswipe(drag,pg,-80)
+        pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300);pg.click('[data-a=dpRet]');pg.wait_for_timeout(300);assert isopen(pg)
         pg.click('#sh .bd',position={'x':10,'y':10});pg.wait_for_timeout(300);assert not isopen(pg)
     c,pg=ctx(b);load(pg,DATA);before=pg.evaluate(LSALL);walk(c,pg);assert pg.evaluate(LSALL)==before,'開いただけで localStorage が変わった';c.close()
     c,pg=ctx(b,init=DATA);pg.clock.install(time=NOW);pg.goto(APP);pg.wait_for_timeout(1200)
     w0=pg.evaluate("window.__writes.length");walk(c,pg);pg.wait_for_timeout(500)
     assert pg.evaluate("window.__writes.length")==w0,('改善案2で書き込みがあった',pg.evaluate("window.__writes"))
     c.close()
+    # ---- サンプル表示：カレンダーの過去の日からページ。下限はサンプルの記録のいちばん古い日 ----
+    c,pg=ctx(b);pg.clock.install(time=NOW);pg.goto(APP);pg.wait_for_timeout(800)
+    lo=pg.evaluate("dpLo()")
+    assert lo and lo<'2026-11-28',('サンプルの下限が評価の一番古い日（21日前）のまま',lo)
+    pg.click('nav [data-tab=plan]');pg.wait_for_timeout(300);pg.click('[data-a=pick][data-d="2026-12-18"]');pg.wait_for_timeout(300)
+    assert cur(pg)=='2026-12-18' and pg.locator('#pane .dptm li').count()>0 and pg.locator('#pane .dpmo').count()==1,'サンプルでページの数字が出ない'
+    assert pg.locator('#pane i.phsq,#pane .phbig').count()==0
+    pg.click('#sh .bd',position={'x':10,'y':10});pg.wait_for_timeout(200)
+    pg.click('[data-a=calMove][data-n="-1"]');pg.wait_for_timeout(200);pg.click('[data-a=pick][data-d="2026-11-02"]');pg.wait_for_timeout(300)
+    assert cur(pg)=='2026-11-02','サンプルの過去の日（11月）でページが出ない'
+    c.close()
+    # ---- 見た目：iPhone 13・SE、明るい／ダーク。ボタン2つまで画面に入る ----
+    for w,h in [(390,844),(375,667)]:
+        for th in ['light','dark']:
+            c,pg=ctx(b,w,h,th=th);load(pg,DATA);pg.click('nav [data-tab=plan]');pg.wait_for_timeout(300);pg.click('[data-a=pick][data-d="2026-12-14"]');pg.wait_for_timeout(400)
+            pg.screenshot(path=f'tests/out/dp_{w}_{th}.png')
+            pb=pg.locator('#pane').bounding_box();vb=min(pb['y']+pb['height'],h)
+            for sel in ['#pane [data-a=dpEv]','#pane [data-a=goDay]']:
+                bb=pg.locator(sel).bounding_box();assert bb['y']+bb['height']<=vb+0.5,(w,th,sel,bb,pb)
+            r=pg.locator('#pane .acts').bounding_box();assert r['x']>=0 and r['x']+r['width']<=w,(w,r)
+            c.close()
     print(errs or 'no errors');b.close()

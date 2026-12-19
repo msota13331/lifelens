@@ -723,7 +723,8 @@ const alldayBar=d=>{const l=alldayList(d);return l.length?`<div class="card" sty
 function dayView(){
   const T=today(),w0=addD(sel,-wday(sel)),wk=Array.from({length:7},(_,i)=>addD(w0,i));
   const dots={};wk.forEach(d=>dots[d]=calEvents(d).map(p=>p.cat));
-  let h=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="link" data-a="calBack" style="font-size:16px">‹ ${Number(sel.slice(5,7))}月</button>${sel!==T?`<button class="btn sm ghost" data-a="calToday">今日</button>`:''}</div>`;
+  /* その日のページの「予定と実際をくわしく ›」から来たときだけ「‹ 戻る」 */
+  let h=(dp.ret?`<div style="margin:-4px 0 4px"><button type="button" class="link" data-a="dpRet" style="font-size:16px;min-height:36px">‹ 戻る</button></div>`:'')+`<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="link" data-a="calBack" style="font-size:16px">‹ ${Number(sel.slice(5,7))}月</button>${sel!==T?`<button class="btn sm ghost" data-a="calToday">今日</button>`:''}</div>`;
   h+=`<div class="card" id="wkstrip" style="padding:10px 8px;touch-action:pan-y"><div class="cal">${[...WD].map(w=>`<small>${w}</small>`).join('')}${wk.map(d=>`<button class="${d===T?'td':''} ${d===sel?'sl':''}" data-a="pick" data-d="${d}" aria-label="${jd(d)}" aria-pressed="${d===sel}"><b class="num">${Number(d.slice(8))}</b><u>${(dots[d]||[]).slice(0,3).map(c=>`<i style="background:${CAT[c].c}"></i>`).join('')}</u></button>`).join('')}</div></div>`;
   h+=alldayBar(sel);
   if(sel<=T){h+=pastDay(sel);const n=nowAbs(),fut=sel===T?planList(sel).filter(p=>p.a>=n):[];
@@ -1227,6 +1228,7 @@ function vSession(s){
 
 function render(){applyCats();
   if(!loaded)return;
+  dpRetCheck();
   applyAcc();
   const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view form');
   const keep=f&&document.activeElement.value;const fk=f&&f.dataset.f;
@@ -1237,18 +1239,20 @@ function render(){applyCats();
   if(tab==='review'&&sub.review==='money')requestAnimationFrame(drawMoney);
 }
 
+/* 「‹ 戻る」：予定タブの1日の画面で同じ日を見ている間だけ残す（ほかのタブ・月・別の日で消す） */
+function dpRetCheck(){if(dp.ret&&!(tab==='plan'&&sub.plan==='cal'&&calOpen&&sel===dp.ret))dp.ret=null}
 /* ---------- sheets ---------- */
 let onSubmit=null;
 /* シートを開くと、前のお知らせは消す（同じ操作の中で出したものは上に移して残す） */
 function toastOff(){const e=$('#toast');if(e._fresh){e.classList.add('top');return}e.classList.remove('on','act');clearTimeout(e._t)}
-function open(html,submit){toastOff();pane.style.transition='';pane.style.transform='';sh.querySelector('.bd').style.opacity='';pane.innerHTML='<div class="grab" aria-hidden="true"></div>'+html;onSubmit=submit||null;sh.classList.add('open');pane.scrollTop=0;const i=pane.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=file]),select');if(i&&!('ontouchstart' in window))i.focus()}
+function open(html,submit){dp.back=null;toastOff();pane.style.transition='';pane.style.transform='';sh.querySelector('.bd').style.opacity='';pane.innerHTML='<div class="grab" aria-hidden="true"></div>'+html;onSubmit=submit||null;sh.classList.add('open');pane.scrollTop=0;const i=pane.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=file]),select');if(i&&!('ontouchstart' in window))i.focus()}
 /* シートを下に引いて閉じる：上の取っ手、または一番上までスクロールした状態で下に引く */
 (()=>{let d=null;const bd=()=>sh.querySelector('.bd');
   const start=(x,y,onGrab)=>{d={x,y,dy:0,t:Date.now(),on:onGrab,top:pane.scrollTop<=0}};
   const move=(x,y,ev)=>{if(!d)return;const dy=y-d.y,dx=x-d.x;if(!d.on){if(!d.top||dy<8||Math.abs(dx)>dy){if(Math.abs(dx)>10||dy<-6)d=null;return}d.on=true;d.y=y-0.001;}
     if(ev&&ev.cancelable)ev.preventDefault();d.dy=Math.max(0,y-d.y);pane.style.transition='none';pane.style.transform=`translateY(${d.dy}px)`;const b=bd();if(b)b.style.opacity=String(Math.max(.2,1-d.dy/400))};
   const end=()=>{if(!d)return;const was=d;d=null;if(!was.on)return;const v=was.dy/Math.max(1,Date.now()-was.t);pane.style.transition='transform .2s ease';
-    if(was.dy>110||(v>.6&&was.dy>30)){pane.style.transform='translateY(110%)';setTimeout(()=>{close();pane.style.transition='';pane.style.transform='';const b=bd();if(b)b.style.opacity=''},190)}
+    if(was.dy>110||(v>.6&&was.dy>30)){pane.style.transform='translateY(110%)';setTimeout(()=>{dismiss();pane.style.transition='';pane.style.transform='';const b=bd();if(b)b.style.opacity=''},190)}
     else{pane.style.transform='';const b=bd();if(b)b.style.opacity=''}};
   pane.addEventListener('touchstart',e=>{const t=e.touches[0];/* 評価の線（点数・どんな日？）の上からでも、縦に引けばシートは動く（横になぞったときは move で取りやめる） */if(e.touches.length===1)start(t.clientX,t.clientY,!!e.target.closest('.grab'))},{passive:true});
   pane.addEventListener('touchmove',e=>{const t=e.touches[0];move(t.clientX,t.clientY,e)},{passive:false});
@@ -1257,7 +1261,9 @@ function open(html,submit){toastOff();pane.style.transition='';pane.style.transf
 })();
 function close(){const ae=document.activeElement;if(ae&&ae.blur&&pane.contains(ae))ae.blur();/* 入力中の欄から先に離れる（設定は離れた時に保存されるので、書きかけのまま閉じても残る） */
   const er=pane.querySelector('form[data-f=set] #err');if(er&&er.textContent.trim())toast('保存できませんでした');/* 設定でエラーの項目は保存していない */
-  sh.classList.remove('open');pane.innerHTML='';onSubmit=null}
+  sh.classList.remove('open');pane.innerHTML='';onSubmit=null;dp.back=null}
+/* 人が閉じたとき（閉じる・背景・下に引く・Escape）：その日のページの「直す」からならページに戻る */
+function dismiss(){const b=dp.back;close();if(b)dayPage(b)}
 const catChips=(name,cur)=>`<div class="chips g" role="radiogroup">${CATS.map(([k,n])=>`<button type="button" class="chip ${k===cur?'on':''}" data-chip="${name}" data-v="${k}" role="radio" aria-checked="${k===cur}">${cdot(k)}${n}</button>`).join('')}</div><input type="hidden" name="${name}" value="${cur}">`;
 const fd=f=>Object.fromEntries(new FormData(f));
 /* 金額の入力：全角は半角に直す。「,」「¥」「円」と空白は読みとばす */
@@ -1530,7 +1536,7 @@ function applyAcc(){const m=S().mode;if(m==='light'||m==='dark')document.documen
 function bestKg(name,exceptId){let b=0;all('wo').forEach(w=>{if(w.id!==exceptId)w.ex.forEach(e=>{if(e.n===name)e.sets.forEach(s=>{if(s.kg>b)b=s.kg})})});return b}
 let impData=null;
 const act={
-  close:()=>close(),recMenu:()=>recMenu(),settings:()=>settings(),recForm:()=>recForm(null),
+  close:()=>dismiss(),recMenu:()=>recMenu(),settings:()=>settings(),recForm:()=>recForm(null),
   routineForm:d=>routineForm(d.id?items.get(d.id):null),
   weightForm:d=>weightForm(d.id?items.get(d.id):null),
   planForm:d=>planForm(null,d.d||(tab==='plan'?sel:today())),taskForm:d=>taskForm(d.id?items.get(d.id):null),txForm:d=>txForm(d.id?items.get(d.id):null,d.d),
@@ -1548,7 +1554,7 @@ const act={
   fillGap:d=>{const a=Number(d.a1),b=Number(d.b1),pl=flat(planList(absDate(a))).find(p=>p.a<b&&p.b>a);entryForm({kind:'entry',a,b,cat:pl?pl.cat:'other',title:pl?pl.src.title:''},null,{lock:true})},
   freeGap:d=>{const a=Number(d.a1),b=Number(d.b1);const o={id:uid(),kind:'entry',a,b,cat:'free',title:''};if(!saveEntry(o,false))toast('「記録しない時間」にしました',()=>del(o.id))},
   toggleRt:()=>{showRt=!showRt;render()},
-  goDay:d=>{sel=d.d;calM=sel.slice(0,7);tab='plan';sub.plan='cal';calOpen=true;location.hash='plan';close();render();window.scrollTo(0,0)},
+  goDay:d=>{dp.ret=d.from==='dp'&&d.d?d.d:null;sel=d.d;calM=sel.slice(0,7);tab='plan';sub.plan='cal';calOpen=true;location.hash='plan';close();render();window.scrollTo(0,0)},
   goMoney:()=>{tab='review';sub.review='money';sel=today();location.hash='review';render();window.scrollTo(0,0)},
   dnAwake:d=>{dnAwake=d.v==='1';render()},
   catVar:d=>{catVar=d.v==='1';render()},
@@ -1569,6 +1575,10 @@ const act={
   evEdit:d=>{if(!d.d||d.d>today())return;evForm(d.d)},
   /* その日のページを開く（1日の評価の「この日を見る ›」・ページの ‹ ›） */
   dayPage:d=>{if(!d.d||d.d>today())return;dayPage(d.d,d.f)},
+  /* ページの「直す」：閉じたらページに戻す（evForm の open が印を消すので、開いたあとに入れる） */
+  dpEv:d=>{if(!d.d||d.d>today())return;evForm(d.d);dp.back=d.d},
+  /* 「‹ 戻る」：同じ日のその日のページを開き直す（後ろは1日の画面のまま） */
+  dpRet:()=>{const d=dp.ret;if(d&&d<=today())dayPage(d)},
   evAxClr:d=>{setDay(d.d,{x:null,y:null});evRepaint(d.d)},/* 1日の評価：どんな日？を取り消す（2本とも） */
   evClr:d=>{setDay(d.d,{sc:null});evRepaint(d.d)},/* 1日の評価：点を取り消す */
   dcPlan:d=>{const T=dcDay||today();if(d.v==='all'){const ps=pending(T);track(()=>batch(()=>{for(const p of ps)confirmPlan(p.id,true,true)}))}else if(d.v==='ok'){if(!confirmPlan(d.id,true,true)){toast('ほかの記録と重なっています。あとで「直す」から直してください');}}else put({id:'skip:'+d.id,kind:'skip',planId:d.id});render();dayClose(0)},
@@ -1583,7 +1593,7 @@ const act={
   goWeek:()=>{tab='review';sub.review='week';sel=today();location.hash='review';render();window.scrollTo(0,0)},
   day:d=>{sel=addD(sel,Number(d.n));render()},
   mon:d=>{const[y,m]=sel.split('-').map(Number);const dt=new Date(y,m-1+Number(d.n),1);sel=ymd(dt);txLim=10;catOff=0;mShift=0;render()},
-  pick:d=>{const was=calOpen;sel=d.d;calM=sel.slice(0,7);calOpen=true;render();if(!was)window.scrollTo(0,0)},
+  pick:d=>{if(!calOpen&&dpCan(d.d)){dayPage(d.d);return}/* 月のカレンダーの昨日まで・下限以後の日はその日のページ */const was=calOpen;sel=d.d;calM=sel.slice(0,7);calOpen=true;render();if(!was)window.scrollTo(0,0)},
   calBack:()=>{calOpen=false;calM=sel.slice(0,7);render()},
   calMove:d=>{const[y,m]=calM.split('-').map(Number);const dt=new Date(y,m-1+Number(d.n),1);calM=ymd(dt).slice(0,7);render()},
   calToday:()=>{sel=today();calM=sel.slice(0,7);render()},
@@ -1724,7 +1734,7 @@ document.addEventListener('submit',e=>{
 });
 setInterval(checkReminders,20000);setTimeout(checkReminders,1200);addEventListener('pagehide',()=>{try{checkReminders()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fold==='tx')txOpen=d.open},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('open'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('open'))dismiss()});
 /* 1日の評価の線（点数と「どんな日？」の2本）：押した位置の値。なぞる間は画面だけ動かし、指を離したときに保存
    点数は 0〜100 の5点きざみ、どんな日？は -1〜1 の 0.05 きざみ（真ん中が 0）
    指が縦に8px以上動いたら（シートが動き出すのと同じ）シートのスクロールとみなして保存しない。横に動いたか、ほとんど動かさずに離したときだけ保存 */

@@ -8,6 +8,7 @@ with sync_playwright() as p:
     for th in ['light','dark']:
         c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,color_scheme=th);pg=c.new_page()
         pg.on('pageerror',lambda e:errs.append(str(e)))
+        pg.clock.install(time='2026-12-14T20:00:00+09:00')  # 時刻を固定（12-22 を過ぎても 12-22 が未来の日のまま）
         pg.goto(APP);pg.wait_for_timeout(700)
         pg.click('[data-a=recMenu]');pg.wait_for_timeout(300);pg.click('#pane [data-a=planForm]');pg.wait_for_timeout(300)
         pg.fill('#pane [name=title]','レッスン');pg.fill('#pane [name=date]','2026-12-15');pg.fill('#pane [name=s]','19:00');pg.fill('#pane [name=e]','20:00')
