@@ -132,10 +132,10 @@ with sync_playwright() as p:
     for d in ['2026-12-14','2026-12-15','2026-12-16']:
         bb=pg.locator(f'#evmap circle[data-d="{d}"]').bounding_box();cx,cy=bb['x']+bb['width']/2,bb['y']+bb['height']/2
         assert top(pg,cx,cy)==d,(d,top(pg,cx,cy))
-    # B5：点の見た目は変えず（半径3.6）、少し外を押しても選べる（ほかの点のない左へ 10px）
-    o=pg.locator('#evmap circle[data-d="2026-12-14"]');assert o.get_attribute('r')=='3.6'
+    # B5：点の見た目（半径4.5。2026-12-19 #14 で 3.6 から）、少し外を押しても選べる（ほかの点のない左へ 10px）
+    o=pg.locator('#evmap circle[data-d="2026-12-14"]');assert o.get_attribute('r')=='4.5'
     bb=o.bounding_box();pg.mouse.click(bb['x']+bb['width']/2-10,bb['y']+bb['height']/2);pg.wait_for_timeout(200)
-    assert pg.locator('#evmap circle[data-d="2026-12-14"]').get_attribute('r')=='4.6','点の少し外を押しても選べない'
+    assert pg.locator('#evmap circle[data-d="2026-12-14"]').get_attribute('r')=='5.6','点の少し外を押しても選べない'
     # B4：週の › は今週で止まる。スワイプでも先へ行かない。‹ で戻れば › は押せる
     nx=pg.locator('.datenav .ib >> nth=1');assert nx.is_disabled()
     lab=pg.locator('.datenav b').inner_text();bb=pg.locator('#evmap').bounding_box()

@@ -38,7 +38,7 @@ with sync_playwright() as p:
     c,pg=ctx(b);load(pg,arr,NOW)
     bn=pg.locator('[data-a=goDay].banner')
     assert bn.count()==1 and '昨日の予定が 2件 未確認です。' in bn.inner_text(),bn.all_inner_texts()
-    assert 'この' not in pg.locator('#view').inner_text().split('今日の流れ')[0] and pg.locator('[data-a=pendSheet]').count()==0
+    assert '日で、未確認の予定が' not in pg.locator('#view').inner_text() and pg.locator('[data-a=pendSheet]').count()==0
     assert pg.evaluate(LS)==arr,'開いただけで保存データが変わった'
     bn.click();pg.wait_for_timeout(300)
     v=pg.locator('#view').inner_text();assert '10:00–11:00' in v and '未確認の予定\n2件' in v,v[:600]  # 昨日の1日の画面
