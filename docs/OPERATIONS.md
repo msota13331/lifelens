@@ -21,7 +21,7 @@ python3 tests/perf/run.py         # 速さ（3年分のデータで各画面の�
 ## Claude の改善案2（アーティファクト）
 
 - slug `a556fce9-f678-4d9f-a2e1-22c8fb64eff1`（作者だけが見られる設定）。
-- `index.html` から `<head>` のホーム画面用の10行（`<link rel="manifest"` 〜 2つ目の `<meta name="theme-color"`）を外して公開する。
+- `index.html` から `<head>` のホーム画面用の9行（`<link rel="manifest"` 〜 2つ目の `<meta name="theme-color"`）を外して公開する。
 - Claude の中ではホーム画面への追加の案内は出ない（`window.claude` で判定）。
 
 ## 友人への配り方
