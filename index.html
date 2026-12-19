@@ -340,13 +340,24 @@ function catTotals(list,lo,hi){const t={};for(const x of list){const m=Math.min(
 /* ---------- persistence ---------- */
 const LK='lifelens-v1';
 const timers={},pend={};/* pend：待っているまとめ書き（id → 書く関数） */
+/* 改善案2：まだ保存先に届いていない手元の変更（id → {v:書いた中身（消したときは null）, q:何回目の書き込みか, ok:保存先が受け取ったか}）。
+   保存先から写しが届いたとき、その写しがこの変更を含むまでは手元の値を優先する（遅い保存で、続けて変えた分が元に戻らないように） */
+const unsent=new Map();let _wq=0;
+/* 中身が同じか（項目の並び順は気にしない） */
+const sameDoc=(a,b)=>{const k=x=>x&&typeof x==='object'?Array.isArray(x)?'['+x.map(k).join(',')+']':'{'+Object.keys(x).filter(n=>x[n]!==undefined).sort().map(n=>JSON.stringify(n)+':'+k(x[n])).join(',')+'}':JSON.stringify(x);return k(a)===k(b)};
+/* 届いた写し m に、まだ届いていない手元の変更を重ねる */
+function keepUnsent(m){for(const[id,u]of unsent){const got=m.get(id);
+  if(u.ok||(u.v===null?!got:got&&sameDoc(got,u.v))){unsent.delete(id);continue}/* 写しに入った（または保存先が受け取った）ので、これからは写しを使う */
+  if(u.v===null)m.delete(id);else m.set(id,u.v)}return m}
 /* ページを閉じる・裏に回るときは、待っているまとめ書きをすぐ書く */
 function flushSoft(){for(const id of Object.keys(pend)){const go=pend[id];delete pend[id];clearTimeout(timers[id]);go()}}
 addEventListener('pagehide',flushSoft);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSoft()});
 function persist(o,remove,soft){
   if(sample)return;
   if(store&&store.db){
-    const go=()=>{const d=store.db.doc(store.path+'/'+o.id);(remove?d.delete():d.set(o)).catch(()=>toast('保存に失敗しました。通信状態を確認してください'))};
+    const q=++_wq,mine=()=>{const u=unsent.get(o.id);return u&&u.q===q?u:null};
+    unsent.set(o.id,{v:remove?null:o,q,ok:false});/* 届くまで手元の値を優先する（まとめ書きを待っている間も） */
+    const go=()=>{const d=store.db.doc(store.path+'/'+o.id);(remove?d.delete():d.set(o)).then(()=>{const u=mine();if(u)u.ok=true},()=>{if(mine())unsent.delete(o.id);/* 失敗したら手元の値にこだわらない */toast('保存に失敗しました。通信状態を確認してください')})};
     clearTimeout(timers[o.id]);delete pend[o.id];/* すぐ書くときは、待っているまとめ書きを取り消す（あとから古い中身で上書きしないため） */
     if(soft){pend[o.id]=go;timers[o.id]=setTimeout(()=>{delete pend[o.id];go()},900)}else go();
   }else{
@@ -385,7 +396,8 @@ async function boot(){
       const docs=snap.docs||[];
       if(!docs.length&&snap.metadata&&snap.metadata.fromCache)return;
       clearTimeout(t);
-      if(docs.length){sample=false;items=new Map(docs.map(d=>{const o={...d.data()};return[o.id,o]}))}
+      const m=keepUnsent(new Map(docs.map(d=>{const o={...d.data()};return[o.id,o]})));/* まだ届いていない手元の変更は残す */
+      if(m.size){sample=false;items=m}
       else if(!loaded||!sample){sample=true;items=makeSample()}
       loaded=true;render();
     },()=>{clearTimeout(t);if(!loaded){store={local:true};loadLocal()}});
@@ -538,8 +550,10 @@ function homeExtras(T,hr){
   const P={backup:'',week:'',quick:''},st=S(),now=Date.now();
   if(!sample){const lb=st.lastBackup||0,old=all('entry').concat(all('tx')).length>30,sd=startDay();
     /* ホーム画面版だけ：始めて7日目以降、一度もバックアップしていなければ記録の数によらず声をかける */
-    const wk=!!(store&&store.local)&&!lb&&!!sd&&dn(T)-dn(sd)>=6;
-    if((old&&now-lb>30*864e5)||wk)P.backup+=`<div class="banner"><p><b>${lb?'前回のバックアップから30日以上たちました。':'まだバックアップがありません。'}</b>記録はこの端末にあるので、控えを取っておくと安心です。</p><button class="btn sm pri" data-a="exportData">今すぐ保存</button></div>`}
+    let shut=false;try{shut=localStorage.getItem('ll-bk7')==='1'}catch(e){}/* ×で閉じた印（記録のデータとは別） */
+    const wk=!!(store&&store.local)&&!lb&&!!sd&&dn(T)-dn(sd)>=6&&!shut,o30=old&&now-lb>30*864e5;
+    /* 7日目の声かけだけで出ているときは「×」で閉じられる。閉じたあとは30件のルールだけ */
+    if(o30||wk)P.backup+=`<div class="banner"${o30?'':' style="position:relative;padding-right:50px"'}>${o30?'':'<button class="ib" style="position:absolute;top:6px;right:6px;width:36px;height:36px" data-a="bkShut" aria-label="バックアップの声かけを閉じる">×</button>'}<p><b>${lb?'前回のバックアップから30日以上たちました。':'まだバックアップがありません。'}</b>記録はこの端末にあるので、控えを取っておくと安心です。</p><button class="btn sm pri" data-a="exportData">今すぐ保存</button></div>`}
   /* 先週のふりかえり：2列に3つなら3つ目（体重）は1行を全部使う。1日の評価のマスがあれば2×2 */
   {const lm=addD(T,-((wday(T)+6)%7)-7);if(st.digSeen!==lm){const W=weekStat(lm),E=evalStat(Array.from({length:7},(_,i)=>addD(lm,i)));/* 先週に点が3日以上あれば「1日の評価」のマスを足して2×2にする */if(W&&W.tot>0)P.week+=`<div class="card dig"><button class="ib x" data-a="digDone" data-d="${lm}" aria-label="先週のふりかえりをしまう">×</button><div class="hd" style="padding-right:44px"><h2>先週のふりかえり</h2></div><small class="mute" style="display:block;margin:-6px 0 6px">${wkLabel(lm)} · 記録 ${W.rec}%</small><p style="margin:0 0 12px;font-size:17px;font-weight:700;line-height:1.5">${W.head}</p><div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px"><div><small>支出</small><b class="num">${yen(W.spend)}</b></div><div><small>ジム</small><b class="num">${W.gymN}回</b></div><div${E.n>=3?'':' style="grid-column:1/-1"'}><small>体重 7日平均の変化</small><b class="num">${kdTxt(W.kd)}</b></div>${E.n>=3?`<div class="evtile"><small>1日の評価</small><b class="num" style="display:flex;align-items:center;gap:8px">${evShort(E)}${evMini(E.pos)}</b></div>`:''}</div><div class="acts" style="margin-top:12px"><button class="btn ghost" data-a="goWk" data-d="${lm}">くわしく見る ›</button><button class="btn ghost" data-a="digDone" data-d="${lm}">読んだ</button></div></div>`}}
   const cnt=new Map(),since=addD(T,-60);for(const x of all('tx'))if(x.type==='out'&&x.date>=since&&!x.recId&&!x.entryId){const k=(x.memo||'')+'|'+x.mc;const c=cnt.get(k)||{n:0,x,am:new Map()};c.n++;c.am.set(x.amt,(c.am.get(x.amt)||0)+1);cnt.set(k,c)}
@@ -566,7 +580,7 @@ const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 /* どの日を閉じるか：17時〜は今日、0:00〜3:59 は前の日（始めた日より前なら出さない）。それ以外は null（カードを出さない）。サンプル表示はいつでも今日 */
 function dcDayFor(T,hr){if(sample||hr>=17)return T;if(hr>=4)return null;const D=addD(T,-1),fs=startDay();return fs&&fs<=D?D:null}
 function dcCard(T,hr){const D=dcDayFor(T,hr);if(!D)return'';let done=false;try{done=localStorage.getItem('ll-closed')===D}catch(e){}
-  return `<button class="card dcbtn" data-a="dcOpen"><span class="mo" style="color:var(--acc)">${MOON}</span><span style="flex:1"><b style="font-size:17px">${done?'今日は閉じました':'今日を閉じる'}</b><br><span class="mute" style="font-size:13px">${done?'見直す':D!==T?jd(D)/* 前の日の分は日付を出す（読み違えないため） */:'1分で、今日の記録をしめくくる'}</span></span><span class="mute">›</span></button>`}
+  return `<button class="card dcbtn" data-a="dcOpen" data-d="${D}"><span class="mo" style="color:var(--acc)">${MOON}</span><span style="flex:1"><b style="font-size:17px">${done?'今日は閉じました':'今日を閉じる'}</b><br><span class="mute" style="font-size:13px">${done?'見直す':D!==T?jd(D)/* 前の日の分は日付を出す（読み違えないため） */:'1分で、今日の記録をしめくくる'}</span></span><span class="mute">›</span></button>`}
 /* 今日を閉じるで出す手順（開いた時に決めて、閉じるまで変えない）。
    ③体重は閉じる日を含む直近14日に記録があるときだけ、④明日のToDoは未完了があるか14日以内に完了したものがあるときだけ。サンプル表示は5つとも */
 function dcStepsFor(D){if(sample)return[0,1,2,3,4];const lo=addD(D,-13),out=[0,1];
@@ -585,7 +599,7 @@ function dayClose(step){dcStep=step;const T=dcDay||today(),pos=dcS.indexOf(step)
     h+=`<h3 class="subh" style="margin-top:0">予定はどうでしたか？</h3>${ps.length?ps.map(p=>`<div class="row" style="gap:8px;min-height:52px;border-top:1px solid var(--ln)">${cdot(p.cat)}<span style="flex:1;min-width:0"><b>${esc(p.title)}</b><br><span class="mute num" style="font-size:12px">${hm(p.a)}–${hm(p.b)}</span></span><button class="btn sm pri" data-a="dcPlan" data-id="${esc(p.id)}" data-v="ok">予定どおり</button><button class="btn sm ghost" data-a="dcPlan" data-id="${esc(p.id)}" data-v="skip">しなかった</button></div>`).join('')+(ps.length>1?`<button class="link" style="margin-top:8px" data-a="dcPlan" data-v="all">すべて予定どおりにする</button>`:''):'<p class="empty">確認する予定はありません ✓</p>'}${nav()}`;open(h);return}
   if(step===1){const tx=all('tx').filter(x=>x.date===T).sort((a,b)=>a.id<b.id?-1:1),sp=tx.filter(x=>x.type==='out').reduce((a,x)=>a+x.amt,0);
     h+=`<h3 class="subh" style="margin-top:0">今日の支出 <span class="num">${yen(sp)}</span></h3>${tx.map(x=>`<div class="row" style="justify-content:space-between;min-height:36px;border-top:1px solid var(--ln);font-size:14px"><span>${esc(x.memo||(x.type==='in'?incName(x.mc):MCN[x.mc]||'その他'))}</span><b class="num">${x.type==='in'?'+':''}${yen(x.amt)}</b></div>`).join('')||'<p class="empty" style="margin:4px 0">まだありません</p>'}<p class="mute" style="margin:12px 0 6px;font-size:13px">書き忘れはありませんか？</p><div class="row" style="gap:6px;flex-wrap:wrap">${qtx.map((x,i)=>`<button class="chip" data-a="dcTx" data-i="${i}" data-d="${T}"><span class="dot" style="background:${MCOL[x.mc]||'#999'}"></span>${esc(x.memo||MCN[x.mc])} <span class="num">${yen(x.amt)}</span></button>`).join('')}<button class="chip" data-a="txForm" data-d="${T}">ほかの支出…</button></div>${nav()}`;open(h);return}
-  if(step===2){const w=items.get('w:'+T),ws=all('w').sort((a,b)=>a.date<b.date?-1:1),last=w?w.kg:(ws.length?ws[ws.length-1].kg:null);/* 体重0件なら空欄・±なし。今日の分があればその値で直せる */
+  if(step===2){const w=items.get('w:'+T),ws=all('w').sort((a,b)=>a.date<b.date?-1:1),last=w?w.kg:(ws.length?ws[ws.length-1].kg:null);/* 体重0件なら空欄・±なし（この手順は直近14日に体重があるときだけ出すので、last==null はサンプル表示のときだけ通る）。今日の分があればその値で直せる */
     h+=`<h3 class="subh" style="margin-top:0">体重</h3><form data-f="dcw"><div class="step">${last==null?'':'<button type="button" data-step="-0.1" aria-label="0.1kg減らす">−</button>'}<input class="in num" name="kg" inputmode="decimal" value="${last==null?'':last.toFixed(1)}" ${last==null?'placeholder="0.0" ':''}aria-label="体重（kg）">${last==null?'':'<button type="button" data-step="0.1" aria-label="0.1kg増やす">＋</button>'}</div><div class="err" id="err"></div><div class="acts"><button type="button" class="btn ghost" data-a="dcGo" data-n="-1">戻る</button>${w?'<button class="btn pri">次へ</button>':'<button type="button" class="btn ghost" data-a="dcGo" data-n="1">はからない</button><button class="btn pri">記録して次へ</button>'}</div></form>`;
     open(h,v=>{if(!String(v.kg||'').trim())return'体重を入れてください';const kg=Math.round(Number(String(v.kg).replace(',','.'))*10)/10;if(!(kg>20&&kg<300))return'体重を確認してください';
       const w0=items.get('w:'+T);if(w0&&Math.round(w0.kg*10)/10===kg){dayClose(dcNext(2,1));return}/* 変えていなければ何も書かない */
@@ -1195,7 +1209,8 @@ function open(html,submit){toastOff();pane.style.transition='';pane.style.transf
   pane.addEventListener('touchend',end);pane.addEventListener('touchcancel',end);
   pane.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!e.target.closest('.grab'))return;start(e.clientX,e.clientY,true);const mv=ev=>move(ev.clientX,ev.clientY,ev),up=()=>{end();removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 })();
-function close(){sh.classList.remove('open');pane.innerHTML='';onSubmit=null}
+function close(){const ae=document.activeElement;if(ae&&ae.blur&&pane.contains(ae))ae.blur();/* 入力中の欄から先に離れる（設定は離れた時に保存されるので、書きかけのまま閉じても残る） */
+  sh.classList.remove('open');pane.innerHTML='';onSubmit=null}
 const catChips=(name,cur)=>`<div class="chips g" role="radiogroup">${CATS.map(([k,n])=>`<button type="button" class="chip ${k===cur?'on':''}" data-chip="${name}" data-v="${k}" role="radio" aria-checked="${k===cur}">${cdot(k)}${n}</button>`).join('')}</div><input type="hidden" name="${name}" value="${cur}">`;
 const fd=f=>Object.fromEntries(new FormData(f));
 /* 金額の入力：全角は半角に直す。「,」「¥」「円」と空白は読みとばす */
@@ -1400,8 +1415,10 @@ function setField(f,nm){if(!f||!nm)return;const el=f.elements,E=f._errs||(f._err
   else if(nm==='mode'){const m=el.mode.value;setSave({mode:['light','dark'].includes(m)?m:null})}
   else if(nm==='accent'){setSave({accent:el.accent.value});applyAcc()}
   else if(nm==='cardDay')setSave({cardDay:Number(el.cardDay.value)||27});
-  else if(nm==='budget')setSave({budget:yenNum(el.budget.value)});
-  else if(nm.startsWith('cb_')){const k=nm.slice(3),a=yenNum(el[nm].value),cb={...(S().catBud||{})};if(a>0)cb[k]=a;else delete cb[k];setSave({catBud:cb})}
+  else if(nm==='budget'||nm.startsWith('cb_')){/* 予算：空欄は0（予算なし）。全角・カンマは読む。数に読めない・マイナス・1e5 などはエラーで保存しない */
+    const i=el[nm],raw=String(i.value||'').trim(),e=raw?yenErr(raw)||(yenNum(raw)>1e9?'金額を確認してください':''):'';if(e)return bad(nm,e);bad(nm);
+    const a=raw?yenNum(raw):0;i.value=nm==='budget'?String(a):a>0?String(a):'';/* 欄の表示を保存した値にそろえる */
+    if(nm==='budget')setSave({budget:a});else{const k=nm.slice(3),cb={...(S().catBud||{})};if(a>0)cb[k]=a;else delete cb[k];setSave({catBud:cb})}}
   else if(nm==='goalKg'||nm==='goalBy'){const gk=String(el.goalKg.value||'').trim(),gkn=gk?Math.round(Number(gk.replace(',','.'))*10)/10:null,by=el.goalBy.value;
     if(gk&&!(gkn>20&&gkn<300))return bad('goal','目標体重を確認してください');if(by&&by<=today())return bad('goal','目標の期限は明日以降の日付にしてください');
     bad('goal');setSave({goalKg:gkn,goalBy:gkn!=null&&by?by:null})}
@@ -1496,7 +1513,7 @@ const act={
   qdue:d=>{if(d.k==='quickTask')qDue=d.v;else qDue2=d.v;render();const i=document.querySelector(`form[data-f="${d.k}"] [name=t]`);if(i)i.focus()},
   goTodo:()=>{tab='plan';sub.plan='todo';location.hash='plan';render();window.scrollTo(0,0)},
   rhythm:()=>setupForm(true),
-  dcOpen:()=>{dcDay=dcDayFor(today(),new Date().getHours())||today();dcS=dcStepsFor(dcDay);dayClose(0)},/* 閉じる日と出す手順はここで決める */
+  dcOpen:d=>{dcDay=(d&&isD(d.d)?d.d:null)||dcDayFor(today(),new Date().getHours())||today();/* カードに出ていた日（data-d）を使う。4:00 をまたいで押しても同じ日を閉じる。data-d がないボタンだけ押した時刻で決める */dcS=dcStepsFor(dcDay);dayClose(0)},/* 閉じる日と出す手順はここで決める */
   dcGo:d=>dayClose(dcNext(dcStep,Number(d.n))),
   dcEnd:()=>{close();render();toast('今日を閉じました。また明日')},
   goEv:d=>{tab='review';sub.review='eval';evP=d.u==='month'?'month':'week';if(evP==='week')sel=d.d;else revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
@@ -1509,6 +1526,7 @@ const act={
   dcTx:d=>{act.quickTx(d);render();dayClose(1)},
   goWk:d=>{tab='review';sub.review='week';sel=d.d;location.hash='review';render();window.scrollTo(0,0)},
   goMo:d=>{tab='review';sub.review='month';revM=d.m;location.hash='review';render();window.scrollTo(0,0)},
+  bkShut:()=>{try{localStorage.setItem('ll-bk7','1')}catch(e){}render()},/* 7日目のバックアップの帯を閉じる */
   digDone:d=>{const prev=items.get('settings');put({...(prev||{}),id:'settings',kind:'settings',digSeen:d.d});toast('「ふりかえり」の「これまでのまとめ」にあります')},
   incAdd:(d,t)=>{const f=pane.querySelector('form[data-f=tx]');if(!f)return;setChip(f,'mci','');t.classList.add('on');const w=f.querySelector('[data-incnew]');w.hidden=false;f.elements.incNew.focus()},/* 収入の種類を名前を書いて足す */
   mcAll:(d,t)=>{const f=pane.querySelector('form[data-f=tx]');if(!f)return;f.querySelectorAll('[data-chip=mc][hidden]').forEach(b=>b.hidden=false);const g=f.querySelector('[data-mcs]');if(g)g.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';if(t)t.remove()},/* 使いみちを全部出す */
@@ -1594,7 +1612,9 @@ const act={
     const nm={day:'1日の評価',bal:'残高',plan:'予定',routine:'くり返し',task:'ToDo',entry:'実績',tx:'お金',w:'体重',wo:'トレーニング',skip:'確認',rskip:'定期',rec:'定期のお金',settings:'設定'};
     const badN=Object.values(r.bad).reduce((s,x)=>s+x,0);
     open(`<h2>この内容を読み込みますか？</h2><p>${Object.entries(by).map(([k,n])=>(nm[k]||k)+' '+n+'件').join('、')}</p>${badN?`<p class="err">形式が正しくない ${badN}件は読み込みません。</p>`:''}${r.dup?`<p class="mute">ファイル内で重複していた ${r.dup}件は、後のものを使います。</p>`:''}<p class="mute">今の記録で同じものは置き換わります。それ以外は消えません。</p><div class="acts"><button class="btn pri" data-a="impYes">読み込む</button><button class="btn ghost" data-a="settings">やめる</button></div>`)})},
-  impYes:()=>{if(!impData)return;const wasSample=sample;if(sample){sample=false;items=new Map()}const n=impData.length,data=impData;impData=null;const t=track(()=>batch(()=>data.forEach(o=>put(o))));close();applyAcc();toast(n+'件を読み込みました',wasSample?null:t.undo)},
+  impYes:()=>{if(!impData)return;const wasSample=sample;if(sample){sample=false;items=new Map()}const n=impData.length,data=impData;impData=null;const t=track(()=>batch(()=>{data.forEach(o=>put(o));
+    /* 控えから戻した直後に「まだバックアップがありません」と出さない：控えに前回のバックアップの時刻がなければ、読み込んだ時刻をそれとして扱う */
+    const st=items.get('settings');if(!st||!st.lastBackup)put({...(st||{id:'settings',kind:'settings'}),lastBackup:Date.now()})}));close();applyAcc();toast(n+'件を読み込みました',wasSample?null:t.undo)},
   wipeAsk:()=>{open(`<h2>すべての記録を削除しますか？</h2><p class="mute">予定・記録・お金・体重・トレーニングがすべて消え、元に戻せません。先に「バックアップを保存」をおすすめします。</p><div class="acts"><button class="btn pri" style="background:var(--warn)" data-a="wipeYes">すべて削除</button><button class="btn ghost" data-a="settings">やめる</button></div>`)},
   wipeYes:()=>{batch(()=>[...items.keys()].forEach(id=>del(id)));close();toast('すべて削除しました')}
 };

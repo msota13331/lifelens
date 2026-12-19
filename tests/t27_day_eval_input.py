@@ -122,7 +122,9 @@ with sync_playwright() as p:
     pg.fill('#pane [name=j]',json.dumps(ex+bad));pg.click('#pane form button.pri');pg.wait_for_timeout(400)
     t=pg.locator('#pane').inner_text();assert '1日の評価 2件' in t and '形式が正しくない 6件' in t,t
     pg.click('#pane [data-a=impYes]');pg.wait_for_timeout(800)
-    now=pg.evaluate(LS);by={o['id']:o for o in now};assert len(now)==len(ex) and all(by.get(o['id'])==o for o in ex)
+    now=pg.evaluate(LS);by={o['id']:o for o in now}
+    if not any(o['id']=='settings' and o.get('lastBackup') for o in ex):assert by['settings'].pop('lastBackup',None)  # 控えに lastBackup がなければ読み込んだ時刻が入る（2026-12-19 の手直し）
+    assert len(now)==len(ex) and all(by.get(o['id'])==o for o in ex)
     to_step4(pg);assert pg.locator('#pane .evv').inner_text()=='75点' and pg.locator(ON).count()==2
     c.close()
     # 古い版の形（day が全部ない記録・知らない項目つき）でも落ちない
