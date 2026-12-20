@@ -799,9 +799,9 @@ function ringSVG(d,mini,home){
   g+=`<circle cx="${cx}" cy="${cx}" r="${mini?66:70}" fill="var(--pn)"/>`;
   const span=Math.min(hi,n)-lo,sp2=Math.min(hi,n)-dayLo(d),rec=sp2>0?Math.round((sp2-gaps(d,1).reduce((s,[a,b])=>s+b-a,0))/sp2*100)+'%':'—';/* 記録した割合は始めた時刻から数える */
   if(mini){if(span>0)g+=`<text x="${cx}" y="${cx+15}" text-anchor="middle" font-size="42" font-weight="800" fill="var(--ink)">${rec.endsWith('%')?rec.slice(0,-1)+'<tspan font-size="26">%</tspan>':rec}</text>`}/* その日のページの小さな円：大きな円と同じ「記録した割合」 */
-  else if(span>0){
+  else if(span>0||isT){/* 今日は0:00ちょうどでも「これからの日」にしない */
     const cur=isT?entriesIn(n-1,n+1)[0]||flat(planList(d)).find(p=>p.a<=n&&p.b>n):null,title=cur?(cur.title||(cur.src&&cur.src.title)||CAT[cur.cat].n):'予定のない時間';
-    g+=`<text x="${cx}" y="${cx-18}" text-anchor="middle" font-size="12" fill="var(--sub)">記録した時間</text><text x="${cx}" y="${cx+14}" text-anchor="middle" font-size="32" font-weight="800" fill="var(--ink)">${rec}</text>${isT&&!home?`<text class="ringnow" x="${cx}" y="${cx+40}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--acc)">今 ${hm(n)}${cur?' '+esc(String(title).slice(0,6)):''}</text>`:''}`;
+    g+=`<text x="${cx}" y="${cx-18}" text-anchor="middle" font-size="12" fill="var(--sub)">記録した時間</text><text x="${cx}" y="${cx+14}" text-anchor="middle" font-size="32" font-weight="800" fill="var(--ink)">${rec}</text>${isT&&!home?`<text class="ringnow" x="${cx}" y="${cx+40}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--acc)">今 ${hm(n)}${cur?' '+esc([...String(title)].slice(0,6).join('')):''}</text>`:''}`;
   }else g+=`<text x="${cx}" y="${cx+5}" text-anchor="middle" font-size="14" fill="var(--sub)">これからの日</text>`;
   return `<svg viewBox="0 0 300 300" style="width:100%;max-width:${mini?92:home?270:320}px;display:block;margin:0 auto" role="img" aria-label="24時間の円。色は実際に記録した時間、斜線は記録のない時間、薄い色はこれからの予定"><defs><pattern id="hz${mini?'m':''}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--p2)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--sub)" stroke-width="1.5"/></pattern></defs>${mini?g.replaceAll('url(#hz)','url(#hzm)'):g}</svg>`;
 }
