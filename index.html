@@ -362,7 +362,7 @@ function dpLo(){const T=today();let lo=startDay();const mn=d=>{if(isD(d)&&d<=T&&
     _dlo=m}
   mn(_dlo);return lo}
 /* 月のカレンダーからページを開く日か：昨日まで、かつ下限の日以後 */
-const dpCan=d=>{const lo=dpLo();return d<today()&&lo!=null&&d>=lo};
+const dpCan=d=>{const T=today();if(d===T)return true;/* 2026-12-20 社長：今日もまずページ */const lo=dpLo();return d<T&&lo!=null&&d>=lo};
 /* ページで cur → n に移れるか：今日まで、かつ下限の日から（下限がなければ前へは行けない）。押した時点の今日・下限で決める */
 const dpOk=(cur,n)=>{if(n>today())return false;const lo=dpLo();return lo==null?n>cur:n>=lo};
 
@@ -1604,7 +1604,7 @@ const act={
   goWeek:()=>{tab='review';sub.review='week';sel=today();location.hash='review';render();window.scrollTo(0,0)},
   day:d=>{sel=addD(sel,Number(d.n));render()},
   mon:d=>{const[y,m]=sel.split('-').map(Number);const dt=new Date(y,m-1+Number(d.n),1);sel=ymd(dt);txLim=10;catOff=0;mShift=0;render()},
-  pick:d=>{if(!calOpen&&dpCan(d.d)){dayPage(d.d);return}/* 月のカレンダーの昨日まで・下限以後の日はその日のページ */const was=calOpen;sel=d.d;calM=sel.slice(0,7);calOpen=true;render();if(!was)window.scrollTo(0,0)},
+  pick:d=>{if(!calOpen&&dpCan(d.d)){dayPage(d.d);return}/* 月のカレンダーの今日と、下限以後の過去の日はその日のページ */const was=calOpen;sel=d.d;calM=sel.slice(0,7);calOpen=true;render();if(!was)window.scrollTo(0,0)},
   calBack:()=>{calOpen=false;calM=sel.slice(0,7);render()},
   calMove:d=>{const[y,m]=calM.split('-').map(Number);const dt=new Date(y,m-1+Number(d.n),1);calM=ymd(dt).slice(0,7);render()},
   calToday:()=>{sel=today();calM=sel.slice(0,7);render()},

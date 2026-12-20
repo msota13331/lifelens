@@ -117,7 +117,9 @@ with sync_playwright() as p:
     pick('2026-12-14');assert cur(pg)=='2026-12-14','カレンダーの過去の日でページが出ない'
     assert pg.locator('#dayv').count()==0,'後ろが1日の画面になった'
     pg.click('#sh .bd',position={'x':10,'y':10});pg.wait_for_timeout(300);assert not isopen(pg) and pg.locator('.calm').count()==1  # 閉じるとカレンダー
-    for d in ['2026-12-19','2026-12-25','2026-12-07']:
+    pick('2026-12-19');assert cur(pg)=='2026-12-19' and pg.locator('#dayv').count()==0,'今日のマスでページにならない'  # 2026-12-20 社長：今日もまずページ
+    pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+    for d in ['2026-12-25','2026-12-07']:
         if pg.locator('#dayv').count():pg.click('[data-a=calBack]');pg.wait_for_timeout(200)
         pick(d);assert pg.locator('#dayv').count()==1 and not isopen(pg),d+' で1日の画面にならない'
         assert pg.locator('[data-a=dpRet]').count()==0,'カレンダーから直接開いたのに ‹ 戻る が出た'
