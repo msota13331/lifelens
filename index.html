@@ -1589,7 +1589,7 @@ const act={
   /* ページの「直す」：閉じたらページに戻す（evForm の open が印を消すので、開いたあとに入れる） */
   dpEv:d=>{if(!d.d||d.d>today())return;evForm(d.d);dp.back=d.d},
   /* 「‹ 戻る」：同じ日のその日のページを開き直す（後ろは1日の画面のまま） */
-  dpRet:()=>{const d=dp.ret;if(d&&d<=today())dayPage(d)},
+  dpRet:()=>{const d=dp.ret;dp.ret=null;calOpen=false;if(d)calM=d.slice(0,7);render();window.scrollTo(0,0);if(d&&d<=today())dayPage(d)},/* 来た所（月のカレンダー＋その日のページ）に戻す。閉じればカレンダー */
   evAxClr:d=>{setDay(d.d,{x:null,y:null});evRepaint(d.d)},/* 1日の評価：どんな日？を取り消す（2本とも） */
   evClr:d=>{setDay(d.d,{sc:null});evRepaint(d.d)},/* 1日の評価：点を取り消す */
   dcPlan:d=>{const T=dcDay||today();if(d.v==='all'){const ps=pending(T);track(()=>batch(()=>{for(const p of ps)confirmPlan(p.id,true,true)}))}else if(d.v==='ok'){if(!confirmPlan(d.id,true,true)){toast('ほかの記録と重なっています。あとで「直す」から直してください');}}else put({id:'skip:'+d.id,kind:'skip',planId:d.id});render();dayClose(0)},

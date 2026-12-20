@@ -129,7 +129,9 @@ with sync_playwright() as p:
     pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300)
     assert not isopen(pg) and pg.locator('#dayv').count()==1 and pg.locator('[data-a=dpRet]').count()==1
     assert pg.locator('[data-a=calBack]').count()==0,'‹ 戻る のときに「‹ 12月」も出ている'  # 2026-12-20 案B：上の行は1段
-    pg.click('[data-a=dpRet]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14' and pg.locator('#dayv').count()==1,'‹ 戻る でページに戻らない'
+    pg.click('[data-a=dpRet]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14' and pg.locator('#dayv').count()==0,'‹ 戻る で月のカレンダー＋ページに戻らない'  # 2026-12-20 社長の感想：戻ったら来た所（月のカレンダー）
+    pg.keyboard.press('Escape');pg.wait_for_timeout(400);assert not isopen(pg) and pg.locator('#dayv').count()==0 and pg.locator('[data-a=dpRet]').count()==0,'閉じたあと月のカレンダーにならない'
+    pick('2026-12-14')
     def to_ret():
         pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300);assert pg.locator('[data-a=dpRet]').count()==1
     to_ret();pg.click('nav [data-tab=today]');pg.wait_for_timeout(200);pg.click('nav [data-tab=plan]');pg.wait_for_timeout(200)
