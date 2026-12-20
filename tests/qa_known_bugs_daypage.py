@@ -237,11 +237,11 @@ with sync_playwright() as p:
         r=pg.evaluate("(()=>{const b=document.querySelector('#pane [data-a=goDay]'),r=b.getBoundingClientRect();return{sw:b.scrollWidth,cw:b.clientWidth,h:Math.round(r.height),right:r.right}})()")
         chk(f'7-4 {w}×{h}：「予定と実際をくわしく ›」がボタンの中に収まる（狭いときは2行）',r['sw']<=r['cw'] and r['h']<=60 and r['right']<=w,r)
         c.close()
-    # 時間の円（小さな円）の中に時刻の文字がない（過去の日）・今日のページには時刻
+    # 時間の円（小さな円）の中は今日も過去も「◯%」で時刻は出さない（2026-12-20 案B）
     c,pg=ctx();load(pg,BASE+[E('t','2026-12-19',600,700,'work')],'2026-12-19T20:00:00+09:00')
-    pick(pg,'2026-12-14');a=pg.locator('#pane .dptm svg text').count()
+    pick(pg,'2026-12-14');a=pg.locator('#pane .dptm svg').text_content()
     press(pg,'dayPage',d='2026-12-19');t=pg.locator('#pane .dptm svg').text_content() if pg.locator('#pane .dptm svg').count() else ''
-    chk('7-3 過去の日の円に時刻の文字なし・今日のページの円は「20時」',a==0 and '20' in t,(a,t))
+    chk('7-3 小さな円の中は過去も今日も「◯%」（時刻なし）',a.endswith('%') and t.endswith('%') and '時' not in a+t,(a,t))
     c.close()
 
     print('==== 8. 改善案2のまね（window.claude） ====')

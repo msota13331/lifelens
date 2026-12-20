@@ -650,23 +650,23 @@ function homeForm(){const L=homeOrder(),nm=k=>HOMEC.find(x=>x[0]===k)[1];
 function homeSave(L){const prev=items.get('settings');put({...(prev||{}),id:'settings',kind:'settings',home:L})}
 function vToday(){
   const T=today(),n=nowAbs(),lo=dn(T)*1440,pl=planList(T),timer=items.get('timer'),hr=new Date().getHours();
-  let h=topHTML(jd(T),'今日','')+bannerHTML();
+  let h=topHTML(jd(T),'今日','');
   if(saveErr)h+=`<div class="banner" style="background:var(--warn);color:var(--bg)"><p><b>この端末に保存できていません。</b>設定の「バックアップを保存」で控えを取ってください。</p></div>`;
-  const mini=`<button data-a="goDay" data-d="${T}" aria-label="今日の24時間の円を開く" style="flex:none;width:92px">${ringSVG(T,true)}</button>`;
-  h+='<div class="card">';
+  /* 24時間の円を主役に（押すと予定タブの今日の画面） */
+  h+=`<div class="card"><button id="homering" data-a="goDay" data-d="${T}" aria-label="今日の24時間の円を開く" style="display:block;width:100%;margin-top:-4px">${ringSVG(T,false,true)}</button>`;
   if(timer){
-    h+=`<div class="row" style="align-items:center;gap:14px">${mini}<div style="flex:1"><div class="mute">計測中 · ${hm(timer.a)}から</div><div class="row" style="gap:8px;margin-top:2px">${cdot(timer.cat)}<b style="font-size:22px;line-height:1.2">${esc(timer.title||CAT[timer.cat].n)}</b></div><div class="num" style="color:var(--acc);font-weight:800;font-size:18px;margin-top:2px">${dur(n-timer.a)}</div></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" data-a="stopTimer">止めて記録する</button><button class="btn ghost" data-a="cancelTimer">取り消す</button></div>`;
+    h+=`<div style="text-align:center;margin-top:4px"><div class="mute">計測中 · ${hm(timer.a)}から</div><div class="row" style="gap:8px;margin-top:2px;justify-content:center">${cdot(timer.cat)}<b style="font-size:22px;line-height:1.2">${esc(timer.title||CAT[timer.cat].n)}</b></div><div class="num" style="color:var(--acc);font-weight:800;font-size:18px;margin-top:2px">${dur(n-timer.a)}</div></div><div class="acts" style="margin-top:12px"><button class="btn pri" data-a="stopTimer">止めて記録する</button><button class="btn ghost" data-a="cancelTimer">取り消す</button></div>`;
   }else{
     const cur=pl.find(p=>p.a<=n&&p.b>n&&!p.routine)||pl.find(p=>p.a<=n&&p.b>n),nx=pl.filter(p=>p.a>n).slice(0,2);
     if(cur){
       const pc=Math.round((n-cur.a)/(cur.b-cur.a)*100);
-      h+=`<div class="row" style="align-items:center;gap:14px">${mini}<div style="flex:1"><div class="mute">今 · ${hm(n)}</div><button class="row" style="gap:8px;margin-top:2px;background:none;border:0;padding:0;color:var(--ink);font:inherit;text-align:left" data-a="${cur.routine?'routines':'editPlan'}" data-id="${esc(cur.id)}">${cdot(cur.cat)}<b style="font-size:22px;line-height:1.2">${esc(cur.title)}</b><span class="mute" style="font-size:16px">›</span></button><div class="mute num">${hm(cur.a)}–${hm(cur.b)} · <b style="color:var(--acc)">あと ${dur(cur.b-n)}</b></div></div></div><div class="bar" style="margin-top:12px"><i style="width:${pc}%;background:${CAT[cur.cat].c}"></i></div><div class="acts" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-a="actForm">別のことを計測</button></div>`;
+      h+=`<div style="text-align:center;margin-top:4px"><div class="mute">今 · ${hm(n)}</div><button class="row" style="gap:8px;margin:2px auto 0;background:none;border:0;padding:0;color:var(--ink);font:inherit;max-width:100%" data-a="${cur.routine?'routines':'editPlan'}" data-id="${esc(cur.id)}">${cdot(cur.cat)}<b style="font-size:22px;line-height:1.2">${esc(cur.title)}</b><span class="mute" style="font-size:16px">›</span></button><div class="mute num">${hm(cur.a)}–${hm(cur.b)} · <b style="color:var(--acc)">あと ${dur(cur.b-n)}</b></div></div><div class="bar" style="margin-top:12px"><i style="width:${pc}%;background:${CAT[cur.cat].c}"></i></div><div class="acts" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-a="actForm">別のことを計測</button></div>`;
     }else{
-      h+=`<div class="row" style="align-items:center;gap:14px">${mini}<div style="flex:1"><div class="mute">今 · ${hm(n)}</div><b style="font-size:20px;line-height:1.3;display:block">予定のない時間です</b><div class="mute">${nx[0]?'次の予定まで '+dur(nx[0].a-n):'今日の予定はもうありません'}</div></div></div><div class="acts" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-a="actForm">今から活動を計測</button></div>`;
+      h+=`<div style="text-align:center;margin-top:4px"><div class="mute">今 · ${hm(n)}</div><b style="font-size:20px;line-height:1.3;display:block">予定のない時間です</b><div class="mute">${nx[0]?'次の予定まで '+dur(nx[0].a-n):'今日の予定はもうありません'}</div></div><div class="acts" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-a="actForm">今から活動を計測</button></div>`;
     }
     if(nx.length)h+=`<div style="margin-top:12px;border-top:1px solid var(--ln)">${nx.map(p=>`<button class="li" style="width:100%;text-align:left" data-a="${p.routine?'routines':'editPlan'}" data-id="${esc(p.id)}" aria-label="${esc(p.title)}を編集"><span class="num" style="width:48px;font-weight:700">${hm(p.a)}</span>${cdot(p.cat)}<span class="t"><b>${esc(p.title)}</b>${p.rem?`<i>🔔${remTxt(p.rem)}</i>`:''}</span><span class="mute">${dur(p.b-p.a)}</span><span class="mute" style="margin-left:6px">›</span></button>`).join('')}</div>`;
   }
-  h+='</div>';
+  h+='</div>'+bannerHTML();/* サンプル表示の帯は円より下 */
   const X=homeExtras(T,hr);h+=X.backup;const blocks={week:X.week,quick:X.quick};
   {const dr=dueRecs(T.slice(0,7)).filter(r=>r.day<=Number(T.slice(8)));if(dr.length)h+=`<button class="sbar sbtn" data-a="goMoney"><span>定期の${dr.length===1?'「'+esc(dr[0].title)+'」':'項目 <b>'+dr.length+'件</b>'}がまだ記録されていません</span><span class="link">確認する ›</span></button>`}/* サンプルの帯と同じ灰色の細い帯 */
   /* 未確認の帯は「昨日」だけ数える（2日前より前は予定タブのその日の画面で確認できる） */
@@ -730,7 +730,8 @@ function dayView(){
   const T=today(),w0=addD(sel,-wday(sel)),wk=Array.from({length:7},(_,i)=>addD(w0,i));
   const dots={};wk.forEach(d=>dots[d]=calEvents(d).map(p=>p.cat));
   /* その日のページの「予定と実際をくわしく ›」から来たときだけ「‹ 戻る」 */
-  let h=(dp.ret?`<div style="margin:-4px 0 4px"><button type="button" class="link" data-a="dpRet" style="font-size:16px;min-height:36px">‹ 戻る</button></div>`:'')+`<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="link" data-a="calBack" style="font-size:16px">‹ ${Number(sel.slice(5,7))}月</button>${sel!==T?`<button class="btn sm ghost" data-a="calToday">今日</button>`:''}</div>`;
+  /* 上の行は1段だけ。「‹ 戻る」があるときは「‹ ◯月」を出さない（高さを固定して輪の位置をそろえる） */
+  let h=`<div class="row" id="daytop" style="justify-content:space-between;margin-bottom:8px;min-height:44px">${dp.ret?`<button type="button" class="link" data-a="dpRet" style="font-size:16px">‹ 戻る</button>`:`<button class="link" data-a="calBack" style="font-size:16px">‹ ${Number(sel.slice(5,7))}月</button>`}${sel!==T?`<button class="btn sm ghost" data-a="calToday">今日</button>`:''}</div>`;
   h+=`<div class="card" id="wkstrip" style="padding:10px 8px;touch-action:pan-y"><div class="cal">${[...WD].map(w=>`<small>${w}</small>`).join('')}${wk.map(d=>`<button class="${d===T?'td':''} ${d===sel?'sl':''}" data-a="pick" data-d="${d}" aria-label="${jd(d)}" aria-pressed="${d===sel}"><b class="num">${Number(d.slice(8))}</b><u>${(dots[d]||[]).slice(0,3).map(c=>`<i style="background:${CAT[c].c}"></i>`).join('')}</u></button>`).join('')}</div></div>`;
   h+=alldayBar(sel);
   if(sel<=T){h+=pastDay(sel);const n=nowAbs(),fut=sel===T?planList(sel).filter(p=>p.a>=n):[];
@@ -746,7 +747,7 @@ function dayView(){
 /* 過去・今日の1日：24時間の円、予定と実際の比較、未確認、記録のない時間 */
 function pastDay(d){
   const lo=dn(d)*1440,hi=lo+1440,n=nowAbs();let h='';
-    h+=`<div class="card" id="dayv" style="touch-action:pan-y">${ringSVG(d)}<div class="row" style="justify-content:center;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:6px"><span>色＝実際に記録した時間</span>${d===today()?'<span>薄い色＝これからの予定</span>':''}<span class="row" style="gap:4px"><svg width="18" height="8" aria-hidden="true"><rect width="18" height="8" rx="2" fill="url(#hz)"/></svg>未記録</span></div></div>`;
+    h+=`<div class="card" id="dayv" style="touch-action:pan-y">${ringSVG(d)}<div class="row daylg" style="justify-content:center;gap:12px;flex-wrap:nowrap;white-space:nowrap;font-size:12px;color:var(--sub);margin-top:6px"><span>色＝記録した時間</span>${d===today()?'<span>薄い色＝予定</span>':''}<span class="row" style="gap:4px"><svg width="18" height="10" aria-hidden="true"><rect width="18" height="10" rx="2" fill="url(#hz)"/></svg>未記録</span></div></div>`;
     h+=compareList(d);
     const pend=pending(d);
     if(pend.length)h+=`<div class="card"><div class="hd"><h2>未確認の予定</h2><span>${pend.length}件</span></div>${pend.map(pendRow).join('')}${pend.length>1?`<button class="btn sm ghost" style="margin-top:8px;width:100%" data-a="confirmAll" data-d="${d}">すべて予定どおりにする</button>`:''}</div>`;
@@ -770,17 +771,17 @@ function compareList(d){
     const sa=startAbs(),pre=r.p&&sa!=null&&r.p.b<=sa,st=!r.e&&r.p?(status(r.p)==='skip'?'しなかった':r.p.b>n?'（進行中）':pre?'':'未確認'):'';
     return `<button class="cmp${diff?' df':''}" ${r.e?`data-a="editEntry" data-id="${esc(r.e.id)}"`:r.p.b<=n&&!pre&&status(r.p)==='open'?`data-a="fix" data-id="${esc(r.p.id)}"`:''}><span class="ct num">${hm(r.a)}<br><span class="mute">${hm(r.b)}</span></span>${cell(r.p,'予定なし',false,r.p&&r.e&&(Math.abs(r.e.a-r.p.a)>=15||Math.abs(r.e.b-r.p.b)>=15)?hm(r.p.a)+'–'+hm(r.p.b):'')}${cell(r.e,st||'—',diff)}</button>`}).join('')}</div>`;
 }
-function ringSVG(d,mini){
+function ringSVG(d,mini,home){
   const lo=dn(d)*1440,hi=lo+1440,n=nowAbs(),isT=d===today(),cx=150;
   const arc=(r,a,b)=>{const c=2*Math.PI*r;const s=Math.max(a,lo)-lo,e=Math.min(b,hi)-lo;if(e<=s)return null;return {da:Math.max(0,(e-s)/1440*c-1.5)+' '+c,off:-s/1440*c}};
   const C=(r,w,col,x,extra='')=>`<circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${x.da}" stroke-dashoffset="${x.off}" transform="rotate(-90 ${cx} ${cx})" ${extra}/>`;
-  const tap=(a,id)=>mini?'':`data-a="${a}" data-id="${esc(id)}" style="cursor:pointer"`;
+  const tap=(a,id)=>mini||home?'':`data-a="${a}" data-id="${esc(id)}" style="cursor:pointer"`;
   /* 円は実際の記録だけの1本。今日はこれからの予定を薄く重ねる */
   const RR=mini?100:100,RW=mini?44:36;
   let g=`<circle cx="${cx}" cy="${cx}" r="${RR}" fill="none" stroke="var(--p2)" stroke-width="${RW}"/>`;
   const fut=isT?flat(planList(d)).filter(p=>p.b>n):[];
   for(const p of fut){const x=arc(RR,Math.max(p.a,n),p.b);if(x)g+=C(RR,RW,CAT[p.cat].c,x,`stroke-opacity=".3" ${p.routine?'':tap('editPlan',p.id)}`)}
-  for(const[a,b]of gaps(d,1)){const x=arc(RR,a,b);if(x)g+=C(RR,RW,'url(#hz)',x,mini?'':`data-a="fillGap" data-a1="${a}" data-b1="${b}" style="cursor:pointer"`)}
+  for(const[a,b]of gaps(d,1)){const x=arc(RR,a,b);if(x)g+=C(RR,RW,'url(#hz)',x,mini||home?'':`data-a="fillGap" data-a1="${a}" data-b1="${b}" style="cursor:pointer"`)}
   for(const e of entriesIn(lo,hi)){const x=arc(RR,e.a,Math.min(e.b,isT?Math.max(n,e.a+1):e.b));if(x)g+=C(RR,RW,CAT[e.cat].c,x,`stroke-opacity="${e.cat==='free'?.45:1}" ${tap('editEntry',e.id)}`)}
   const pt=(m,r)=>[cx+r*Math.sin(m/1440*2*Math.PI),cx-r*Math.cos(m/1440*2*Math.PI)];
   if(!mini){
@@ -797,12 +798,12 @@ function ringSVG(d,mini){
   if(isT){const[a,b]=pt(n-lo,mini?128:124);g+=`<line x1="${cx}" y1="${cx}" x2="${a}" y2="${b}" stroke="var(--acc)" stroke-width="${mini?6:2.2}" stroke-linecap="round"/><circle cx="${a}" cy="${b}" r="${mini?10:4.5}" fill="var(--acc)"/>`}
   g+=`<circle cx="${cx}" cy="${cx}" r="${mini?66:70}" fill="var(--pn)"/>`;
   const span=Math.min(hi,n)-lo,sp2=Math.min(hi,n)-dayLo(d),rec=sp2>0?Math.round((sp2-gaps(d,1).reduce((s,[a,b])=>s+b-a,0))/sp2*100)+'%':'—';/* 記録した割合は始めた時刻から数える */
-  if(mini){if(isT)g+=`<text x="${cx}" y="${cx+16}" text-anchor="middle" font-size="46" font-weight="800" fill="var(--ink)">${hm(n).slice(0,2)}<tspan font-size="30">時</tspan></text>`}/* 今の時刻は今日の円だけ（その日のページの過去の日には出さない） */
+  if(mini){if(span>0)g+=`<text x="${cx}" y="${cx+15}" text-anchor="middle" font-size="42" font-weight="800" fill="var(--ink)">${rec.endsWith('%')?rec.slice(0,-1)+'<tspan font-size="26">%</tspan>':rec}</text>`}/* その日のページの小さな円：大きな円と同じ「記録した割合」 */
   else if(span>0){
     const cur=isT?entriesIn(n-1,n+1)[0]||flat(planList(d)).find(p=>p.a<=n&&p.b>n):null,title=cur?(cur.title||(cur.src&&cur.src.title)||CAT[cur.cat].n):'予定のない時間';
-    g+=`<text x="${cx}" y="${cx-14}" text-anchor="middle" font-size="12" fill="var(--sub)">${isT?'今 '+hm(n):'記録した時間'}</text><text x="${cx}" y="${cx+12}" text-anchor="middle" font-size="${isT?17:28}" font-weight="800" fill="var(--ink)">${isT?esc(String(title).slice(0,9)):rec}</text><text x="${cx}" y="${cx+34}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--acc)">${isT?'記録 '+rec:''}</text>`;
+    g+=`<text x="${cx}" y="${cx-18}" text-anchor="middle" font-size="12" fill="var(--sub)">記録した時間</text><text x="${cx}" y="${cx+14}" text-anchor="middle" font-size="32" font-weight="800" fill="var(--ink)">${rec}</text>${isT&&!home?`<text class="ringnow" x="${cx}" y="${cx+40}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--acc)">今 ${hm(n)}${cur?' '+esc(String(title).slice(0,6)):''}</text>`:''}`;
   }else g+=`<text x="${cx}" y="${cx+5}" text-anchor="middle" font-size="14" fill="var(--sub)">これからの日</text>`;
-  return `<svg viewBox="0 0 300 300" style="width:100%;max-width:${mini?92:320}px;display:block;margin:0 auto" role="img" aria-label="24時間の円。色は実際に記録した時間、斜線は記録のない時間、薄い色はこれからの予定"><defs><pattern id="hz${mini?'m':''}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--p2)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--sub)" stroke-width="1.5"/></pattern></defs>${mini?g.replaceAll('url(#hz)','url(#hzm)'):g}</svg>`;
+  return `<svg viewBox="0 0 300 300" style="width:100%;max-width:${mini?92:home?270:320}px;display:block;margin:0 auto" role="img" aria-label="24時間の円。色は実際に記録した時間、斜線は記録のない時間、薄い色はこれからの予定"><defs><pattern id="hz${mini?'m':''}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--p2)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--sub)" stroke-width="1.5"/></pattern></defs>${mini?g.replaceAll('url(#hz)','url(#hzm)'):g}</svg>`;
 }
 
 /* ---------- ふりかえり「1日の評価」：一文 → 地図（主役） → 毎日の満足度（点数の推移） ---------- */

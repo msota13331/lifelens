@@ -128,14 +128,14 @@ with sync_playwright() as p:
     pg.click('[data-a=calBack]');pg.wait_for_timeout(200);pick('2026-12-14')
     pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300)
     assert not isopen(pg) and pg.locator('#dayv').count()==1 and pg.locator('[data-a=dpRet]').count()==1
-    y1=pg.locator('[data-a=dpRet]').bounding_box()['y'];y2=pg.locator('[data-a=calBack]').bounding_box()['y'];assert y1<y2,'‹ 戻る が「‹ 12月」の上にない'
+    assert pg.locator('[data-a=calBack]').count()==0,'‹ 戻る のときに「‹ 12月」も出ている'  # 2026-12-20 案B：上の行は1段
     pg.click('[data-a=dpRet]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14' and pg.locator('#dayv').count()==1,'‹ 戻る でページに戻らない'
     def to_ret():
         pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300);assert pg.locator('[data-a=dpRet]').count()==1
     to_ret();pg.click('nav [data-tab=today]');pg.wait_for_timeout(200);pg.click('nav [data-tab=plan]');pg.wait_for_timeout(200)
     assert pg.locator('[data-a=dpRet]').count()==0,'ほかのタブで ‹ 戻る が消えない'
-    pg.click('[data-a=calBack]');pg.wait_for_timeout(200);pick('2026-12-14');to_ret();pg.click('[data-a=calBack]');pg.wait_for_timeout(200);assert pg.locator('[data-a=dpRet]').count()==0
-    pick('2026-12-14');to_ret();pg.click('#wkstrip [data-a=pick][data-d="2026-12-15"]');pg.wait_for_timeout(200);assert pg.locator('[data-a=dpRet]').count()==0,'週の帯で別の日にしても消えない'
+    pg.click('[data-a=calBack]');pg.wait_for_timeout(200);pick('2026-12-14');to_ret();pg.click('[data-a=calToday]');pg.wait_for_timeout(200);assert pg.locator('[data-a=dpRet]').count()==0,'「今日」で ‹ 戻る が消えない'
+    pg.click('[data-a=calBack]');pg.wait_for_timeout(200);pick('2026-12-14');to_ret();pg.click('#wkstrip [data-a=pick][data-d="2026-12-15"]');pg.wait_for_timeout(200);assert pg.locator('[data-a=dpRet]').count()==0,'週の帯で別の日にしても消えない'
     # ---- 直す → 閉じるとページに戻る ----
     pg.click('[data-a=calBack]');pg.wait_for_timeout(200);pick('2026-12-14')
     pg.click('#pane [data-a=dpEv]');pg.wait_for_timeout(300);assert cur(pg) is None and pg.locator('#pane [data-evbox]').count()==1
@@ -164,10 +164,10 @@ with sync_playwright() as p:
         pg.click('#pane [data-a=goDay]:text("予定と実際をくわしく")');pg.wait_for_timeout(300);pg.click('[data-a=dpRet]');pg.wait_for_timeout(300);assert isopen(pg)
         pg.click('#sh .bd',position={'x':10,'y':10});pg.wait_for_timeout(300);assert not isopen(pg)
         # 下に引いて閉じる・Escape で閉じる（ページそのもの）
-        if pg.locator('#dayv').count():pg.click('[data-a=calBack]');pg.wait_for_timeout(200)
+        if pg.locator('#dayv').count():pg.click('nav [data-tab=plan]');pg.wait_for_timeout(200)  # ‹ 戻る のときは「‹ 12月」がないので予定タブで月へ
         pg.click('[data-a=pick][data-d="2026-12-14"]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14'
         bx=pg.locator('#pane').bounding_box();drag(195,bx['y']+12,195,bx['y']+260);assert not isopen(pg),'下に引いて閉じない'
-        if pg.locator('#dayv').count():pg.click('[data-a=calBack]');pg.wait_for_timeout(200)
+        if pg.locator('#dayv').count():pg.click('nav [data-tab=plan]');pg.wait_for_timeout(200)  # ‹ 戻る のときは「‹ 12月」がないので予定タブで月へ
         pg.click('[data-a=pick][data-d="2026-12-14"]');pg.wait_for_timeout(300);assert cur(pg)=='2026-12-14'
         pg.keyboard.press('Escape');pg.wait_for_timeout(300);assert not isopen(pg),'Escape で閉じない'
     c,pg=ctx(b);load(pg,DATA);before=pg.evaluate(LSALL);walk(c,pg);assert pg.evaluate(LSALL)==before,'開いただけで localStorage が変わった';c.close()
